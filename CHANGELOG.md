@@ -80,3 +80,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - chore(deps)(deps): bump the python-production group (#99) ([4311126](https://github.com/ThanhNguyxnOrg/judgeloom-core/commit/43111263125082930ed78b2bc88dc3a5d67d780d))
 - chore(deps)(deps-dev): bump the python-development group (#100) ([c418a8b](https://github.com/ThanhNguyxnOrg/judgeloom-core/commit/c418a8b8f269436eb8a92cf6f06a690485a84b75))
 
+## [0.1.7] - 2026-12-28
+
+### Other changes
+
+- chore(deps)(deps): bump the python-production group (#102) ([4f09db0](https://github.com/ThanhNguyxnOrg/judgeloom-core/commit/4f09db0d48ea24dd578ffe07eae8fd0c57224e48))
+
