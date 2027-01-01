@@ -27,6 +27,7 @@ export const metadata: Metadata = {
     "Full-stack competitive programming online judge with sandboxed execution, immutable packages, live WebSocket verdicts, and rated contests.",
   icons: {
     icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/favicon.ico", sizes: "any" },
       { url: "/favicon-16.png", type: "image/png", sizes: "16x16" },
       { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
