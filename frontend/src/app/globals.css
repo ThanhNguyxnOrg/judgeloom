@@ -1,0 +1,176 @@
+/* hallmark:v2.0.0 shape:index-workbench theme:judgeloom-paper-ink-jade genre:editorial */
+/* critique: replaced rounded hero card, pill eyebrow, decorative dots, and 4-icon feature grid with direct editorial masthead and hairline-ruled live OJ workbench */
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* JudgeLoom Brand Tokens (from docs/assets/brand/theme.json) */
+  --jl-ink: #182b35;
+  --jl-jade: #267f73;
+  --jl-jade-strong: #1e665c;
+  --jl-verdict-lime: #c9e36e;
+  --jl-paper: #f3f1e8;
+  --jl-paper-elevated: #faf9f4;
+  --jl-dark: #0d1b25;
+  --jl-dark-elevated: #132532;
+  --jl-muted: #55666c;
+  --jl-border: #d4d0c2;
+
+  /* Semantic Surface Tokens — Light Mode */
+  --bg: var(--jl-paper);
+  --surface: var(--jl-paper-elevated);
+  --surface-subtle: #e9e5d8;
+  --fg: var(--jl-ink);
+  --fg-muted: var(--jl-muted);
+  --border: var(--jl-border);
+  --accent: var(--jl-jade);
+  --accent-fg: #f8faf8;
+  --highlight: var(--jl-verdict-lime);
+  --highlight-fg: var(--jl-ink);
+
+  /* Motion Tokens (emil-design-eng) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dark {
+  --bg: var(--jl-dark);
+  --surface: var(--jl-dark-elevated);
+  --surface-subtle: #182e3d;
+  --fg: #eef2f0;
+  --fg-muted: #aab7b7;
+  --border: #233c4d;
+  --accent: #32a090;
+  --accent-fg: #08151a;
+  --highlight: var(--jl-verdict-lime);
+  --highlight-fg: var(--jl-ink);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--jl-verdict-lime) 65%, transparent);
+    color: var(--jl-ink);
+  }
+}
+
+.jl-press {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.jl-press:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jl-card-hover {
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .jl-card-hover:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jl-press,
+  .jl-card-hover {
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  }
+  .jl-press:active {
+    transform: none;
+  }
+}
+
+.jl-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Markdown statement typography */
+.jl-prose h1,
+.jl-prose h2,
+.jl-prose h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 1.4em;
+  margin-bottom: 0.45em;
+  color: var(--fg);
+}
+.jl-prose h1 { font-size: 1.4rem; }
+.jl-prose h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; }
+.jl-prose h3 { font-size: 1rem; }
+.jl-prose p { margin: 0.7em 0; line-height: 1.68; color: var(--fg); }
+.jl-prose ul, .jl-prose ol { margin: 0.7em 0; padding-left: 1.4rem; }
+.jl-prose ul { list-style-type: disc; }
+.jl-prose ol { list-style-type: decimal; }
+.jl-prose li { margin: 0.25em 0; line-height: 1.65; }
+.jl-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 0.08em 0.32em;
+  border-radius: 0.25rem;
+}
+.jl-prose pre {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+.jl-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
