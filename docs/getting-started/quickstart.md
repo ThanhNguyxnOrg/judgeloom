@@ -22,8 +22,8 @@ full stack, or **local Python** for a lightweight control plane.
 ### 1. Clone and configure
 
 ```bash
-git clone https://github.com/ThanhNguyxnOrg/judgeloom-core.git
-cd judgeloom-core
+git clone https://github.com/ThanhNguyxnOrg/judgeloom.git
+cd judgeloom
 
 cp .env.example .env
 ```

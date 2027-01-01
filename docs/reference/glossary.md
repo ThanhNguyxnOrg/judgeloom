@@ -32,6 +32,8 @@ The vocabulary used across JudgeLoom source, API, and documentation.
 | **Manifest hash** | Per-case SHA-256 values stored to detect corrupted/updated case files. |
 | **Source-only repo** | This repository intentionally excludes local `.env`, virtualenvs, databases, media, and generated artifacts. |
 | **Judge gateway** | Worker-only API under `/api/v1/judge/`. The base URL must include `/judge`. |
+| **Frontend web client** | Next.js web application under `frontend/` consuming the REST API and Channels WebSocket feeds for learners, setters, contestants, and admins. |
+| **Language profile** | Canonical runtime/compiler key (`PY3`, `C11`, `CPP17`, `CPP20`, `JAVA21`, `GO`, `NODE`, `RUST`) shared between Django `Language` records, Go worker profiles, and `go-judge` runtime images. |
 
 ---
 

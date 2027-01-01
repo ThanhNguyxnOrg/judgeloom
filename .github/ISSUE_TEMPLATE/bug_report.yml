@@ -13,7 +13,7 @@ body:
     attributes:
       label: Prerequisites
       options:
-        - label: I have searched the [existing issues](https://github.com/ThanhNguyxnOrg/judgeloom-core/issues?q=is%3Aissue) and have not found a duplicate.
+        - label: I have searched the [existing issues](https://github.com/ThanhNguyxnOrg/judgeloom/issues?q=is%3Aissue) and have not found a duplicate.
           required: true
         - label: I am running the latest commit on the `master` branch (or have stated my version below).
           required: true

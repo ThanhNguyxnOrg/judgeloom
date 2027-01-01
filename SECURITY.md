@@ -17,7 +17,7 @@ JudgeLoom is in active early development. Until a stable `1.0` is released, only
 
 Instead, report them privately through one of the following channels:
 
-1. **Preferred:** [GitHub Security Advisories](https://github.com/ThanhNguyxnOrg/judgeloom-core/security/advisories/new) — open a private advisory directly on the repository.
+1. **Preferred:** [GitHub Security Advisories](https://github.com/ThanhNguyxnOrg/judgeloom/security/advisories/new) — open a private advisory directly on the repository.
 2. **Alternative:** Contact the maintainer privately through GitHub: [@ThanhNguyxn07](https://github.com/ThanhNguyxn07).
 
 When reporting, please include as much of the following as you can:

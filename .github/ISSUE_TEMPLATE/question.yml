@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For open-ended discussions or "how do I…" questions, [GitHub Discussions](https://github.com/ThanhNguyxnOrg/judgeloom-core/discussions) is usually a better fit. Use this template for questions that may turn into actionable docs or bug fixes.
+        For open-ended discussions or "how do I…" questions, [GitHub Discussions](https://github.com/ThanhNguyxnOrg/judgeloom/discussions) is usually a better fit. Use this template for questions that may turn into actionable docs or bug fixes.
 
   - type: textarea
     id: question

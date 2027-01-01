@@ -9,10 +9,9 @@
 
   **API-first online judge control plane with a sandboxed Go judge worker.**
 
-  [![CI](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom-core/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ThanhNguyxnOrg/judgeloom-core/actions/workflows/ci.yml)
-  [![CodeQL](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom-core/codeql.yml?branch=master&style=for-the-badge&logo=github&label=CodeQL)](https://github.com/ThanhNguyxnOrg/judgeloom-core/actions/workflows/codeql.yml)
+  [![CI](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ThanhNguyxnOrg/judgeloom/actions/workflows/ci.yml)
   [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-  [![Django](https://img.shields.io/badge/django-5.2-092E20.svg?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
+  [![Django](https://img.shields.io/badge/django-6.1-092E20.svg?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
   [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
   [![PostgreSQL](https://img.shields.io/badge/postgres-16-336791.svg?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
   [![Redis](https://img.shields.io/badge/redis-7-DC382D.svg?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
@@ -24,9 +23,10 @@
 <br />
 
 > [!NOTE]
-> **JudgeLoom** is an active, API-first core. The Django control plane, Go
-> worker, and go-judge sandbox are implemented; a web UI is intentionally out of
-> scope. Start with the **[Quickstart](docs/getting-started/quickstart.md)** or
+> **JudgeLoom** is a full-stack online judge platform: Django control plane,
+> Go worker, go-judge sandbox (8 languages: `PY3`, `C`, `CPP17`, `CPP20`,
+> `JAVA`, `GO`, `JS`, `RUST`), and Next.js web client under `frontend/`.
+> Start with the **[Quickstart](docs/getting-started/quickstart.md)** or
 > browse the **[documentation hub](docs/README.md)**.
 
 ---
@@ -75,8 +75,8 @@ Read the full [architecture overview](docs/architecture/overview.md) and
 ### Docker Compose (full stack)
 
 ```bash
-git clone https://github.com/ThanhNguyxnOrg/judgeloom-core.git
-cd judgeloom-core
+git clone https://github.com/ThanhNguyxnOrg/judgeloom.git
+cd judgeloom
 cp .env.example .env
 # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD,
 # GO_JUDGE_AUTH_TOKEN, JUDGELOOM_JUDGE_TOKEN, JUDGELOOM_JUDGE_NAME
@@ -130,14 +130,14 @@ python manage.py runserver
 
 | Layer | Technology | Role |
 | :--- | :--- | :--- |
-| Control plane | Django 5.2 | Domain, ORM, admin, auth |
+| Control plane | Django 6.1 | Domain, ORM, admin, auth |
 | API | Django Ninja + Pydantic v2 | Typed REST + OpenAPI |
 | Real-time | Django Channels | WebSocket submission/contest feeds |
 | Async | Celery + Redis | Background tasks and maintenance |
 | Primary DB | PostgreSQL 16 | Durable relational state |
 | Cache/broker | Redis 7 | Cache, sessions, Celery, Channels |
 | Judge worker | Go 1.27 | Pull loop, package cache, execution |
-| Sandbox | go-judge 1.13.3 | Namespace/cgroup isolation |
+| Sandbox | go-judge 1.14.1 | Namespace/cgroup isolation |
 | Checkers | Testlib / exact / interactive | Verdict contracts |
 | Authoring | `judgeloom-package` | Generator + solution → static ZIP |
 
@@ -146,7 +146,7 @@ python manage.py runserver
 ## 📂 Project structure
 
 ```text
-judgeloom-core/
+judgeloom/
 ├── apps/                 # Domain apps: accounts, problems, contests, submissions, judge, ...
 ├── config/               # Settings, URLs, ASGI/WSGI, Celery
 ├── core/                 # Events, permissions, middleware, shared models/utilities

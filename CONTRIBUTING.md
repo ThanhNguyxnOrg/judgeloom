@@ -28,8 +28,8 @@ This project adheres to the [Contributor Covenant Code of Conduct](./CODE_OF_CON
 
 ## Ways to contribute
 
-- 🐛 **Report bugs** via the [Bug report](https://github.com/ThanhNguyxnOrg/judgeloom-core/issues/new?template=bug_report.yml) template.
-- ✨ **Propose features** via the [Feature request](https://github.com/ThanhNguyxnOrg/judgeloom-core/issues/new?template=feature_request.yml) template.
+- 🐛 **Report bugs** via the [Bug report](https://github.com/ThanhNguyxnOrg/judgeloom/issues/new?template=bug_report.yml) template.
+- ✨ **Propose features** via the [Feature request](https://github.com/ThanhNguyxnOrg/judgeloom/issues/new?template=feature_request.yml) template.
 - 📚 **Improve documentation** — even small typo fixes are welcome.
 - 🧪 **Add tests** that cover untested code paths.
 - 💻 **Submit code** for open issues, especially ones labelled `good first issue` or `help wanted`.
@@ -42,8 +42,8 @@ JudgeLoom targets **Python 3.12+**, **PostgreSQL 16+**, and **Redis 7+**.
 
 ```bash
 # 1. Clone and enter the repo
-git clone https://github.com/ThanhNguyxnOrg/judgeloom-core.git
-cd judgeloom-core
+git clone https://github.com/ThanhNguyxnOrg/judgeloom.git
+cd judgeloom
 
 # 2. Create a virtual environment and install dev dependencies
 python -m venv .venv
@@ -169,7 +169,7 @@ pytest -m "not slow"
 
 ## Reporting bugs & requesting features
 
-Please use the issue templates linked in the repo's [Issues tab](https://github.com/ThanhNguyxnOrg/judgeloom-core/issues/new/choose). Provide enough context (versions, reproduction steps, logs) for a maintainer to act without going back-and-forth.
+Please use the issue templates linked in the repo's [Issues tab](https://github.com/ThanhNguyxnOrg/judgeloom/issues/new/choose). Provide enough context (versions, reproduction steps, logs) for a maintainer to act without going back-and-forth.
 
 ---
 

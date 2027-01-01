@@ -9,7 +9,7 @@
 
   **Everything you need to run, extend, and operate JudgeLoom.**
 
-  [![CI](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom-core/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ThanhNguyxnOrg/judgeloom-core/actions/workflows/ci.yml)
+  [![CI](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ThanhNguyxnOrg/judgeloom/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-AGPL--3.0-brightgreen.svg?style=for-the-badge)](../LICENSE)
   [![API-first](https://img.shields.io/badge/API-first-blueviolet.svg?style=for-the-badge)](reference/api.md)
 </div>
@@ -69,15 +69,6 @@
 - [Judge protocol v1](judge/protocol-v1.md) — worker API contract.
 - [Worker runbook](judge/worker.md) — configuration, languages, sandbox troubleshooting.
 - [Package authoring](judge/package-authoring.md) — generator + model solution → ZIP.
-
-### 🔬 Research archive
-
-These notes are kept as design context for the project. They are intentionally
-separate from the operational documentation above.
-
-- [Research archive index](research/README.md) — historical context and caveats.
-- [Open-source online judge landscape](research/open-source-online-judges.md) — DMOJ, CMS, DOMjudge, Hydro, and more.
-- [Commercial OJ UX teardown](research/commercial-oj-ux-teardown.md) — product patterns from major judges.
 - [Brand assets](assets/brand/README.md) — logo, mark, palette, and export guidance.
 
 ---
@@ -105,7 +96,7 @@ separate from the operational documentation above.
 - [Security policy](../SECURITY.md) — private vulnerability reporting.
 - [Code of Conduct](../CODE_OF_CONDUCT.md) — community expectations.
 - [License](../LICENSE) — AGPL-3.0-or-later.
-- [GitHub repository](https://github.com/ThanhNguyxnOrg/judgeloom-core) — source, issues, actions.
+- [GitHub repository](https://github.com/ThanhNguyxnOrg/judgeloom) — source, issues, actions.
 
 ---
 

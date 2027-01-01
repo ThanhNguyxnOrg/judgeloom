@@ -74,7 +74,7 @@ The script checks that anonymous `/run` returns `401` before running the tests.
 ```bash
 docker compose config >/dev/null
 docker compose -f docker-compose.yml -f docker-compose.prod.yml config >/dev/null
-docker build -f docker/Dockerfile --target runtime -t judgeloom-core:test .
+docker build -f docker/Dockerfile --target runtime -t judgeloom:test .
 ```
 
 The production build runs `collectstatic` with a fresh build-only secret. It

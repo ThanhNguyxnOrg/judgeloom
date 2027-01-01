@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces — including the GitHu
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behaviour may be reported privately to the project maintainer through [GitHub Security Advisories](https://github.com/ThanhNguyxnOrg/judgeloom-core/security/advisories/new) or by opening a private contact via the maintainer's GitHub profile [@ThanhNguyxn07](https://github.com/ThanhNguyxn07).
+Instances of abusive, harassing, or otherwise unacceptable behaviour may be reported privately to the project maintainer through [GitHub Security Advisories](https://github.com/ThanhNguyxnOrg/judgeloom/security/advisories/new) or by opening a private contact via the maintainer's GitHub profile [@ThanhNguyxn07](https://github.com/ThanhNguyxn07).
 
 All complaints will be reviewed and investigated promptly and fairly. All maintainers are obligated to respect the privacy and security of the reporter of any incident.
 
