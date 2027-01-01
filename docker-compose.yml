@@ -10,6 +10,7 @@
 #   flower        — Celery task monitor UI
 #   go-judge      — sandbox execution service
 #   judge-worker  — pull-based judge worker
+#   frontend      — Next.js full-stack web client
 # =============================================================================
 
 services:
@@ -189,7 +190,7 @@ services:
       JUDGELOOM_JUDGE_NAME: ${JUDGELOOM_JUDGE_NAME:-judge-worker-1}
       GO_JUDGE_URL: http://go-judge:5050
       GO_JUDGE_TOKEN: ${GO_JUDGE_AUTH_TOKEN:-dev-judge-token}
-      WORKER_LANGUAGES: ${WORKER_LANGUAGES:-PY3,CPP17}
+      WORKER_LANGUAGES: ${WORKER_LANGUAGES:-PY3,C,CPP17,CPP20,JAVA,GO,JS,RUST}
       WORKER_CACHE_DIR: /var/lib/judgeloom-worker
       WORKER_POLL_INTERVAL: 2s
       WORKER_HEARTBEAT: 10s
@@ -203,6 +204,22 @@ services:
         condition: service_started
       go-judge:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_ORIGIN: http://web:8000
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_ORIGIN: http://web:8000
+      NEXT_PUBLIC_WS_ORIGIN: ${NEXT_PUBLIC_WS_ORIGIN:-ws://127.0.0.1:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      web:
+        condition: service_started
 
 # ─── Volumes ───────────────────────────────────────────────────────────────
 

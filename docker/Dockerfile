@@ -41,7 +41,7 @@ FROM python:3.15-slim AS runtime
 
 LABEL org.opencontainers.image.title="JudgeLoom Core" \
       org.opencontainers.image.description="JudgeLoom Django application (production)" \
-      org.opencontainers.image.source="https://github.com/judgeloom/judgeloom-core"
+      org.opencontainers.image.source="https://github.com/ThanhNguyxnOrg/judgeloom"
 
 # Runtime system deps (shared libs only — no headers/compilers)
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -150,10 +150,20 @@ services:
           memory: 256M
 
   judge-worker:
+    restart: always
     environment:
       JUDGELOOM_API_URL: ${JUDGELOOM_API_URL:?set an HTTPS control-plane URL}
+      JUDGELOOM_JUDGE_TOKEN: ${JUDGELOOM_JUDGE_TOKEN:?set JUDGELOOM_JUDGE_TOKEN}
       WORKER_ALLOW_INSECURE_HTTP: "false"
       GO_JUDGE_TOKEN: ${GO_JUDGE_AUTH_TOKEN:?set GO_JUDGE_AUTH_TOKEN}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
 
   redis:
     restart: always

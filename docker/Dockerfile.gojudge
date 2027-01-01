@@ -1,12 +1,18 @@
 # syntax=docker/dockerfile:1
 
 # The upstream go-judge image is Debian-based and provides /opt/go-judge.
-# Add the compilers/runtimes used by the worker profiles.
+# Add the compilers/runtimes used by the canonical worker language profiles:
+# PY3, C, CPP17, CPP20, JAVA, GO, JS, RUST.
 FROM criyle/go-judge:v1.14.2
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
+    gcc \
     g++ \
+    golang-go \
+    nodejs \
+    openjdk-21-jdk-headless \
     python3 \
+    rustc \
     && rm -rf /var/lib/apt/lists/*

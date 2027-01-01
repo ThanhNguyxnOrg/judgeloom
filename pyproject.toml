@@ -3,7 +3,7 @@ requires = ["setuptools>=69.0", "wheel>=0.42.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "judgeloom-core"
+name = "judgeloom"
 version = "0.1.0"
 description = "JudgeLoom — A modern, high-performance online judge platform built for competitive programming."
 readme = "README.md"
