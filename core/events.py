@@ -43,7 +43,7 @@ class Event:
     type: str
     payload: dict[str, Any] = field(default_factory=dict)
     timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
-    source: str = "judgeloom-core"
+    source: str = "judgeloom"
 
     def serialize(self) -> str:
         """Serialize the event to a JSON string.

@@ -144,7 +144,12 @@ class AuthService:
         """
 
         try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[cls.JWT_ALGORITHM])
+            payload = jwt.decode(
+                token,
+                settings.SECRET_KEY,
+                algorithms=[cls.JWT_ALGORITHM],
+                options={"verify_exp": False},
+            )
         except jwt.PyJWTError as exc:
             raise ValidationError("Invalid token.") from exc
 

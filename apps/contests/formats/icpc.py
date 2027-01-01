@@ -68,7 +68,8 @@ class ICPCContestFormat(AbstractContestFormat):
         solve_minutes = 0
 
         for submission in self._submission_queryset(participation, contest_problem, freeze_time=freeze_time):
-            if getattr(submission, "result", None) in {"CE", "IE"}:
+            result_code = getattr(submission, "result", None)
+            if result_code is None or result_code in {"CE", "IE"}:
                 continue
             if self._is_accepted(submission):
                 solved = True

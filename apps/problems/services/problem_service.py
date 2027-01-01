@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from django.db import transaction
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Q, QuerySet
 
 from apps.problems.constants import ProblemVisibility
 from apps.problems.models import Problem, Solution
 from core.events import PROBLEM_CREATED, PROBLEM_UPDATED, Event, publish_sync
-from core.exceptions import NotFoundError
+from core.exceptions import NotFoundError, ValidationError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -38,7 +39,14 @@ class ProblemService:
         organizations: Iterable[Any] = kwargs.pop("organizations", [])
         languages_allowed: Iterable[Any] = kwargs.pop("languages_allowed", [])
 
-        problem = Problem.objects.create(code=code, name=name, **kwargs)
+        problem = Problem(code=code, name=name, **kwargs)
+        try:
+            problem.full_clean(exclude=["slug"])
+            problem.save()
+        except DjangoValidationError as exc:
+            raise ValidationError("; ".join(exc.messages)) from exc
+        except IntegrityError as exc:
+            raise ValidationError(f"Problem '{code}' already exists.") from exc
         problem.authors.add(author)
         if authors:
             problem.authors.add(*authors)
@@ -69,6 +77,10 @@ class ProblemService:
 
         for field, value in kwargs.items():
             setattr(problem, field, value)
+        try:
+            problem.full_clean()
+        except DjangoValidationError as exc:
+            raise ValidationError("; ".join(exc.messages)) from exc
         problem.save(update_fields=[*kwargs.keys(), "updated_at"])
         publish_sync(Event(type=PROBLEM_UPDATED, payload={"problem_id": problem.pk, "code": problem.code}))
         return problem
@@ -91,7 +103,7 @@ class ProblemService:
             "tags",
         )
 
-        visibility_filter = Q(visibility=ProblemVisibility.PUBLIC) | Q(visibility=ProblemVisibility.UNLISTED)
+        visibility_filter = Q(visibility=ProblemVisibility.PUBLIC)
 
         if not getattr(user, "is_authenticated", False):
             return base_queryset.filter(visibility_filter, is_organization_private=False).distinct()
@@ -152,23 +164,29 @@ class ProblemService:
             dict[str, float | int | str]: Submission and solution health metrics.
         """
 
+        from django.db.models import Count
+
         from apps.submissions.constants import SubmissionMode, SubmissionResult
         from apps.submissions.models import Submission
 
-        submission_qs = Submission.objects.filter(problem=problem, mode=SubmissionMode.SUBMIT)
-        total_submissions = submission_qs.count()
-        total_correct = submission_qs.filter(result=SubmissionResult.AC).count()
-        total_partial = submission_qs.filter(result=SubmissionResult.PARTIAL).count()
-        total_wrong = submission_qs.filter(
-            result__in=[
-                SubmissionResult.WA,
-                SubmissionResult.TLE,
-                SubmissionResult.MLE,
-                SubmissionResult.RTE,
-                SubmissionResult.OLE,
-                SubmissionResult.IR,
-            ]
-        ).count()
+        wrong_results = [
+            SubmissionResult.WA,
+            SubmissionResult.TLE,
+            SubmissionResult.MLE,
+            SubmissionResult.RTE,
+            SubmissionResult.OLE,
+            SubmissionResult.IR,
+        ]
+        counts = Submission.objects.filter(problem=problem, mode=SubmissionMode.SUBMIT).aggregate(
+            total_submissions=Count("id"),
+            total_correct=Count("id", filter=Q(result=SubmissionResult.AC)),
+            total_partial=Count("id", filter=Q(result=SubmissionResult.PARTIAL)),
+            total_wrong=Count("id", filter=Q(result__in=wrong_results)),
+        )
+        total_submissions = int(counts["total_submissions"] or 0)
+        total_correct = int(counts["total_correct"] or 0)
+        total_partial = int(counts["total_partial"] or 0)
+        total_wrong = int(counts["total_wrong"] or 0)
         total_public_solutions = Solution.objects.filter(problem=problem, is_public=True).count()
 
         accepted_rate = (total_correct / total_submissions * 100.0) if total_submissions else 0.0

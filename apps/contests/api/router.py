@@ -33,7 +33,7 @@ def list_contests(request, page: int = 1, page_size: int = 20) -> list[dict[str,
 
     queryset = ContestService.get_visible_contests(request.user)
     paginated = paginate_queryset(queryset, PaginationParams(page=page, page_size=page_size))
-    rows = paginated.get("items", []) if isinstance(paginated, dict) else paginated
+    rows = paginated.get("results", []) if isinstance(paginated, dict) else paginated
 
     return [
         {
@@ -127,6 +127,8 @@ def list_contest_problems(request, key: str) -> list[dict[str, Any]]:
         {
             "id": cp.id,
             "problem_id": cp.problem_id,
+            "problem_code": cp.problem.code,
+            "problem_name": cp.problem.name,
             "label": cp.label,
             "order": cp.order,
             "points": cp.points,

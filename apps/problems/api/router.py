@@ -14,6 +14,7 @@ from apps.problems.api.schemas import (
     SolutionIn,
     SolutionOut,
 )
+from apps.problems.constants import ProblemVisibility
 from apps.problems.models import Problem, Solution
 from apps.problems.services import ProblemService
 from core.exceptions import PermissionDeniedError
@@ -27,11 +28,18 @@ router = Router(tags=["problems"])
 
 
 def _request_user(request: Any) -> Any:
-    """Resolve the JWT principal set by JudgeLoomAuth, falling back to session."""
+    """Resolve the JWT principal if provided, falling back to session or anonymous."""
 
     auth_user = getattr(request, "auth", None)
     if auth_user is not None and getattr(auth_user, "is_authenticated", False):
         return auth_user
+    auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header[7:].strip()
+        if token:
+            jwt_user = JudgeLoomAuth().authenticate(request, token)
+            if jwt_user is not None:
+                return jwt_user
     return getattr(request, "user", None)
 
 
@@ -84,7 +92,7 @@ def _serialize_solution(solution: Solution) -> SolutionOut:
     )
 
 
-@router.get("/", auth=JudgeLoomAuth())
+@router.get("/", auth=None)
 def list_problems(
     request: Any,
     pagination: PaginationParams = Query(...),  # noqa: B008 — Ninja idiom
@@ -134,20 +142,34 @@ def list_problems(
     return paginated_payload
 
 
+def _can_publish_problem(user: Any) -> bool:
+    """Return True if user may publish non-private problems."""
+
+    return bool(
+        getattr(user, "is_staff", False)
+        or getattr(user, "is_superuser", False)
+        or getattr(user, "role", None) in {"admin", "moderator", "problem_setter"}
+    )
+
+
 @router.post("/", response=ProblemDetailOut, auth=JudgeLoomAuth())
 def create_problem(request: Any, payload: ProblemCreateIn) -> ProblemDetailOut:
-    """Create a problem as an authenticated user."""
+    """Create a problem; publishing non-private problems requires staff or setter role."""
 
     viewer = _request_user(request)
     if not getattr(viewer, "is_authenticated", False):
         raise PermissionDeniedError("Authentication required.")
 
     create_kwargs = payload.model_dump(exclude={"code", "name"}, exclude_none=True)
+    requested_visibility = create_kwargs.get("visibility", ProblemVisibility.PRIVATE)
+    if requested_visibility != ProblemVisibility.PRIVATE and not _can_publish_problem(viewer):
+        raise PermissionDeniedError("Staff or problem setter role required to publish non-private problems.")
+
     problem = ProblemService.create_problem(payload.code, payload.name, viewer, **create_kwargs)
     return _serialize_problem_detail(problem)
 
 
-@router.get("/{code}", response=ProblemDetailOut, auth=JudgeLoomAuth())
+@router.get("/{code}", response=ProblemDetailOut, auth=None)
 def get_problem_detail(request: Any, code: str) -> ProblemDetailOut:
     """Get problem details by problem code."""
 
@@ -161,11 +183,18 @@ def get_problem_detail(request: Any, code: str) -> ProblemDetailOut:
 def update_problem(request: Any, code: str, payload: ProblemUpdateIn) -> ProblemDetailOut:
     """Update mutable problem fields."""
 
+    viewer = _request_user(request)
     problem = ProblemService.get_problem_by_code(code)
-    if not ProblemService.can_edit_problem(_request_user(request), problem):
+    if not ProblemService.can_edit_problem(viewer, problem):
         raise PermissionDeniedError("You do not have permission to edit this problem.")
 
     update_kwargs = payload.model_dump(exclude_none=True)
+    if (
+        "visibility" in update_kwargs
+        and update_kwargs["visibility"] != ProblemVisibility.PRIVATE
+        and not _can_publish_problem(viewer)
+    ):
+        raise PermissionDeniedError("Staff or problem setter role required to publish non-private problems.")
     if update_kwargs:
         problem = ProblemService.update_problem(problem, **update_kwargs)
     return _serialize_problem_detail(problem)

@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.core.mail import send_mail
+from django.db.models import Max
 from django.utils import timezone
 
 from core.cache import invalidate_pattern
@@ -71,17 +72,18 @@ class AccountMaintenanceService:
         if user is None:
             return
 
-        accepted_submissions = user.submissions.filter(result="AC").select_related("problem")
-        solved_problem_ids = set(accepted_submissions.values_list("problem_id", flat=True))
-        total_points = 0.0
-        for problem_id in solved_problem_ids:
-            best_points = (
-                user.submissions.filter(problem_id=problem_id)
-                .order_by("-points")
-                .values_list("points", flat=True)
-                .first()
+        solved_problem_ids = list(
+            user.submissions.filter(result="AC").values_list("problem_id", flat=True).distinct()
+        )
+        if solved_problem_ids:
+            best_by_problem = (
+                user.submissions.filter(problem_id__in=solved_problem_ids)
+                .values("problem_id")
+                .annotate(best_points=Max("points"))
             )
-            total_points += float(best_points or 0.0)
+            total_points = sum(float(row["best_points"] or 0.0) for row in best_by_problem)
+        else:
+            total_points = 0.0
 
         user.problem_count = len(solved_problem_ids)
         user.points = round(total_points, 2)

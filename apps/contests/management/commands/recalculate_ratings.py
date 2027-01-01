@@ -14,15 +14,14 @@ Usage::
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand, CommandParser
-from django.db import transaction
 
 from apps.contests.constants import ParticipationStatus
 from apps.contests.models import Contest, ContestParticipation
-from apps.ratings.models import Rating
+from apps.ratings.services.rating_service import RatingService
 
 
 class Command(BaseCommand):
-    """Recalculate ratings for rated contests."""
+    """Recalculate ratings for rated contests using RatingService (Elo-MMR)."""
 
     help = "Recalculate user ratings from contest participation data."
 
@@ -65,17 +64,12 @@ class Command(BaseCommand):
         self.stdout.write(f"Processing {contests.count()} rated contest(s)...")
 
         for contest in contests:
-            participations = (
-                ContestParticipation.objects.filter(
-                    contest=contest,
-                    status=ParticipationStatus.LIVE,
-                    is_disqualified=False,
-                )
-                .select_related("user")
-                .order_by("-score", "cumulative_time")
-            )
+            participant_count = ContestParticipation.objects.filter(
+                contest=contest,
+                status=ParticipationStatus.LIVE,
+                is_disqualified=False,
+            ).count()
 
-            participant_count = participations.count()
             if participant_count == 0:
                 self.stdout.write(f"  {contest.key}: no eligible participants, skipping")
                 continue
@@ -84,38 +78,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"  {contest.key}: would recalculate {participant_count} rating(s)")
                 continue
 
-            with transaction.atomic():
-                Rating.objects.filter(contest=contest).delete()
-
-                ratings_to_create: list[Rating] = []
-                for rank, participation in enumerate(participations, start=1):
-                    user = participation.user
-                    previous_rating = user.rating
-                    performance = int(participation.score * 10)
-                    weight = 1.0 / rank
-                    delta = int((performance - previous_rating) * weight * 0.4)
-                    new_rating = max(previous_rating + delta, 0)
-
-                    ratings_to_create.append(
-                        Rating(
-                            user=user,
-                            contest=contest,
-                            participation=participation,
-                            rank=rank,
-                            rating_before=previous_rating,
-                            rating_after=new_rating,
-                            performance=performance,
-                        )
-                    )
-
-                Rating.objects.bulk_create(ratings_to_create)
-
-                for rating in ratings_to_create:
-                    type(rating.user).objects.filter(pk=rating.user_id).update(
-                        rating=rating.rating_after,
-                        max_rating=max(rating.rating_after, rating.user.max_rating),
-                    )
-
-            self.stdout.write(f"  {contest.key}: recalculated {participant_count} rating(s)")
+            ratings = RatingService.calculate_ratings(contest, force=True)
+            self.stdout.write(f"  {contest.key}: recalculated {len(ratings)} rating(s)")
 
         self.stdout.write(self.style.SUCCESS("Rating recalculation complete."))

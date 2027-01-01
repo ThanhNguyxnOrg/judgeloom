@@ -139,7 +139,11 @@ def list_submissions(
     if result:
         queryset = queryset.filter(result=result)
 
-    paginator = Paginator(queryset.order_by("-created_at"), page_size)
+    from django.conf import settings as django_settings
+
+    max_page_size = int(getattr(django_settings, "JUDGELOOM", {}).get("MAX_PAGE_SIZE", 100))
+    clamped_page_size = min(max(page_size, 1), max_page_size)
+    paginator = Paginator(queryset.order_by("-created_at"), clamped_page_size)
     current_page = paginator.get_page(page)
 
     items = [
@@ -446,4 +450,5 @@ def rejudge_submission(request: Any, submission_id: int) -> dict[str, int | str]
 
     submission = SubmissionService.get_submission(submission_id)
     SubmissionService.rejudge_submission(submission)
+    submission.refresh_from_db()
     return {"submission_id": submission.id, "status": submission.status}

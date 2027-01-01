@@ -63,18 +63,18 @@ class DefaultContestFormat(AbstractContestFormat):
         submissions = list(self._submission_queryset(participation, contest_problem, freeze_time=freeze_time))
         attempts = len(submissions)
         best_points = 0.0
-        ac_seconds = 0.0
+        ac_seconds: float | None = None
 
         for submission in submissions:
             points = self._points(submission)
             if points > best_points:
                 best_points = points
-            if self._is_accepted(submission):
-                ac_seconds = max(ac_seconds, self._submission_time_seconds(participation, submission))
+            if self._is_accepted(submission) and ac_seconds is None:
+                ac_seconds = self._submission_time_seconds(participation, submission)
 
         return {
             "points": best_points,
             "attempts": attempts,
-            "ac_seconds": ac_seconds,
-            "solved": ac_seconds > 0,
+            "ac_seconds": ac_seconds if ac_seconds is not None else 0.0,
+            "solved": ac_seconds is not None,
         }

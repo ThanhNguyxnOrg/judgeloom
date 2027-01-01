@@ -246,9 +246,11 @@ class SubmissionService:
         Args:
             submission: Submission to reset and queue.
         """
+        # Lock JudgeJob before Submission to match JudgeResultService lock order and avoid deadlocks.
+        job = JudgeJob.objects.select_for_update().filter(submission_id=submission.pk).first()
         submission = Submission.objects.select_for_update().get(pk=submission.pk)
-        job = JudgeJob.objects.select_for_update().filter(submission=submission).first()
-        package = job.package if job is not None else submission.problem.packages.filter(is_active=True).first()
+        active_package = submission.problem.packages.filter(is_active=True).first()
+        package = active_package if active_package is not None else (job.package if job is not None else None)
         if package is None and submission.mode != SubmissionMode.RUN:
             raise SubmissionError("No active test data package is available for this problem.")
 
@@ -298,6 +300,7 @@ class SubmissionService:
                     expected_output=submission.custom_expected_output,
                 ),
             )
+        job.package = package
         job.status = JudgeJobStatus.QUEUED
         job.attempts = 0
         job.claimed_by = None
@@ -317,6 +320,7 @@ class SubmissionService:
         )
         job.save(
             update_fields=[
+                "package",
                 "status",
                 "attempts",
                 "claimed_by",

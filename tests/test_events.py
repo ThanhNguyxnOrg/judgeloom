@@ -22,4 +22,4 @@ async def test_publish_uses_explicit_group_and_event_type():
     assert message["type"] == "submission.status"
     assert message["payload"] == {"status": "AC"}
     assert "timestamp" in message
-    assert message["source"] == "judgeloom-core"
+    assert message["source"] == "judgeloom"

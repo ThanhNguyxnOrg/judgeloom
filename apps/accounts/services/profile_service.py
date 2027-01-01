@@ -95,7 +95,7 @@ class ProfileService:
         """
 
         try:
-            rating_model = django_apps.get_model("contests", "RatingChange")
+            rating_model = django_apps.get_model("ratings", "Rating")
         except LookupError:
             return []
 
@@ -105,8 +105,8 @@ class ProfileService:
             history.append(
                 {
                     "contest_id": getattr(row, "contest_id", None),
-                    "old_rating": getattr(row, "old_rating", None),
-                    "new_rating": getattr(row, "new_rating", None),
+                    "old_rating": getattr(row, "rating_before", None),
+                    "new_rating": getattr(row, "rating_after", None),
                     "delta": getattr(row, "delta", None),
                     "created_at": str(getattr(row, "created_at", "")) or None,
                 }

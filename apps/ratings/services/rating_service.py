@@ -56,7 +56,7 @@ class RatingService:
 
             user = participation.user
             history = list(
-                Rating.objects.filter(user=user)
+                Rating.objects.filter(user=user, contest__end_time__lt=contest.end_time)
                 .exclude(contest=contest)
                 .select_related("contest")
                 .order_by("-contest__end_time", "-id")
@@ -95,12 +95,11 @@ class RatingService:
         if force:
             Rating.objects.filter(contest=contest).delete()
 
-        participation_model = contest.participations.model
         rating_rows: list[Rating] = []
 
         for index, item in enumerate(selected):
             user = item["user"]
-            participation = participation_model.objects.get(pk=item["participation_id"])
+            participation = participations[item["participation_id"]]
             rating_after = min(
                 RatingService._rating_ceiling(),
                 max(RatingService._rating_floor(), displayed[index]),
@@ -204,7 +203,9 @@ class RatingService:
         )
         Rating.objects.all().delete()
 
-        for contest in Contest.objects.filter(is_rated=True).order_by("end_time", "id"):
+        from django.utils import timezone
+
+        for contest in Contest.objects.filter(is_rated=True, end_time__lte=timezone.now()).order_by("end_time", "id"):
             RatingService.calculate_ratings(contest)
 
         user_model.objects.filter(rating__lt=floor).update(rating=floor)

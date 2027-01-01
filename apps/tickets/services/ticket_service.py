@@ -56,7 +56,9 @@ class TicketService:
             "status",
             "priority",
             "linked_problem",
+            "linked_problem_id",
             "linked_contest",
+            "linked_contest_id",
             "is_public",
         }
         updated_fields: list[str] = []
@@ -66,7 +68,7 @@ class TicketService:
                 updated_fields.append(key)
 
         if updated_fields:
-            ticket.save(update_fields=updated_fields)
+            ticket.save(update_fields=[*updated_fields, "updated_at"])
         return ticket
 
     @staticmethod
@@ -81,7 +83,7 @@ class TicketService:
         """
 
         ticket.status = TicketStatus.CLOSED
-        ticket.save(update_fields=["status"])
+        ticket.save(update_fields=["status", "updated_at"])
         return ticket
 
     @staticmethod
@@ -96,7 +98,7 @@ class TicketService:
         """
 
         ticket.status = TicketStatus.OPEN
-        ticket.save(update_fields=["status"])
+        ticket.save(update_fields=["status", "updated_at"])
         return ticket
 
     @staticmethod

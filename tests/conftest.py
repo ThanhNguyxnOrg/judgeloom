@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 
 from tests.factories import (
@@ -27,6 +28,14 @@ from tests.factories import (
     TicketFactory,
     UserFactory,
 )
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache_between_tests():
+    """Prevent LocMemCache pollution when DB transactions reuse primary keys."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture

@@ -202,12 +202,18 @@ class RateLimitMiddleware:
 
         forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if isinstance(forwarded_for, str) and forwarded_for.strip():
-            candidate = forwarded_for.split(",", 1)[0].strip()
-            try:
-                return str(ipaddress.ip_address(candidate))
-            except ValueError:
-                return remote_addr
+            # Walk from the right (closest to our proxy) and pick the first untrusted hop.
+            hops = [part.strip() for part in forwarded_for.split(",") if part.strip()]
+            for candidate in reversed(hops):
+                try:
+                    normalized = str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    return remote_addr
+                if normalized not in trusted_proxies:
+                    return normalized
         return remote_addr
+
+    _EXEMPT_PREFIXES = ("/api/health/", "/api/v1/judge/")
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         """Apply rate limiting to API requests.
@@ -220,7 +226,7 @@ class RateLimitMiddleware:
             downstream response.
         """
 
-        if not request.path.startswith("/api/"):
+        if not request.path.startswith("/api/") or request.path.startswith(self._EXEMPT_PREFIXES):
             return self.get_response(request)
 
         ip = self._get_client_ip(request)
@@ -228,12 +234,16 @@ class RateLimitMiddleware:
         window = int(now // self.window_seconds)
         key = f"ratelimit:{ip}:{window}"
 
-        cache.add(key, 0, timeout=self.window_seconds)
         try:
-            current = int(cache.incr(key))
-        except ValueError:
-            cache.set(key, 1, timeout=self.window_seconds)
-            current = 1
+            cache.add(key, 0, timeout=self.window_seconds)
+            try:
+                current = int(cache.incr(key))
+            except ValueError:
+                cache.set(key, 1, timeout=self.window_seconds)
+                current = 1
+        except Exception:
+            logger.warning("Rate limit cache unavailable; failing open for %s", request.path, exc_info=True)
+            return self.get_response(request)
 
         if current <= self.limit:
             return self.get_response(request)
@@ -245,3 +255,30 @@ class RateLimitMiddleware:
         response = JsonResponse(error.as_response_body(), status=error.status_code)
         response["Retry-After"] = str(retry_after)
         return response
+
+
+class JWTAuthenticationMiddleware:
+    """Populate ``request.user`` from a valid JWT Bearer token on API requests.
+
+    Skips judge-gateway paths (which authenticate via judge tokens) and leaves
+    existing session-authenticated users untouched.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if (
+            request.path.startswith("/api/")
+            and not request.path.startswith("/api/v1/judge/")
+            and not getattr(getattr(request, "user", None), "is_authenticated", False)
+        ):
+            auth_header = request.headers.get("Authorization", "")
+            scheme, _, token = auth_header.partition(" ")
+            if scheme.lower() == "bearer" and token:
+                from core.permissions import JudgeLoomAuth
+
+                jwt_user = JudgeLoomAuth().authenticate(request, token)
+                if jwt_user is not None:
+                    request.user = jwt_user
+        return self.get_response(request)

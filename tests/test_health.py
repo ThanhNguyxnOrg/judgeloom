@@ -17,7 +17,7 @@ class TestHealthEndpoints:
 
         assert payload["status"] == "ok"
         assert payload["check"] == "live"
-        assert payload["service"] == "judgeloom-core"
+        assert payload["service"] == "judgeloom"
 
     def test_ready_endpoint_returns_dependency_status(self) -> None:
         request = RequestFactory().get("/api/health/ready")
@@ -25,7 +25,7 @@ class TestHealthEndpoints:
         payload = ready(request)
 
         assert payload["check"] == "ready"
-        assert payload["service"] == "judgeloom-core"
+        assert payload["service"] == "judgeloom"
         assert payload["status"] == "ok"
         dependencies = payload["dependencies"]
         assert isinstance(dependencies, dict)

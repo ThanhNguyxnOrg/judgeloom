@@ -65,13 +65,65 @@ class JudgeLoomAuth(HttpBearer):
             return None
 
         try:
-            user = UserModel.objects.get(pk=user_id, is_active=True, is_banned=False)
+            user_pk = int(user_id)
+            token_ver = int(payload.get("ver", 0))
+        except (TypeError, ValueError):
+            return None
+
+        try:
+            user = UserModel.objects.get(pk=user_pk, is_active=True, is_banned=False)
         except UserModel.DoesNotExist:
             return None
-        if int(payload.get("ver", 0)) != int(getattr(user, "token_version", 0)):
+        if token_ver != int(getattr(user, "token_version", 0)):
             return None
 
         return user  # type: ignore[return-value]
+
+
+_JWT_AUTH = JudgeLoomAuth()
+
+
+def resolve_request_user(request: HttpRequest) -> Any:
+    """Resolve the authenticated principal from Ninja auth, session, or JWT header."""
+    auth_user = getattr(request, "auth", None)
+    if auth_user is not None and getattr(auth_user, "is_authenticated", False):
+        return auth_user
+
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False):
+        return user
+
+    headers = getattr(request, "headers", None)
+    auth_header = headers.get("Authorization", "") if headers is not None else ""
+    scheme, _, token = auth_header.partition(" ")
+    if scheme.lower() == "bearer" and token:
+        jwt_user = _JWT_AUTH.authenticate(request, token)
+        if jwt_user is not None:
+            return jwt_user
+
+    return user
+
+
+class JWTWebSocketAuthMiddleware:
+    """ASGI middleware that authenticates WebSocket connections via Authorization: Bearer."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> Any:
+        from channels.db import database_sync_to_async
+
+        user = scope.get("user")
+        if user is None or not getattr(user, "is_authenticated", False):
+            headers = dict(scope.get("headers") or [])
+            raw_auth = headers.get(b"authorization", b"").decode("latin1")
+            scheme, _, token = raw_auth.partition(" ")
+            if scheme.lower() == "bearer" and token:
+                jwt_user = await database_sync_to_async(_JWT_AUTH.authenticate)(None, token)  # type: ignore[arg-type]
+                if jwt_user is not None:
+                    scope = dict(scope)
+                    scope["user"] = jwt_user
+        return await self.inner(scope, receive, send)
 
 
 def is_authenticated(request: HttpRequest) -> bool:
@@ -83,7 +135,8 @@ def is_authenticated(request: HttpRequest) -> bool:
     Returns:
         True if the user is logged in and active.
     """
-    return bool(hasattr(request, "user") and request.user.is_authenticated and request.user.is_active)
+    user = resolve_request_user(request)
+    return bool(user is not None and getattr(user, "is_authenticated", False) and getattr(user, "is_active", False))
 
 
 def is_staff(request: HttpRequest) -> bool:
@@ -95,7 +148,13 @@ def is_staff(request: HttpRequest) -> bool:
     Returns:
         True if the user has the ``is_staff`` flag.
     """
-    return is_authenticated(request) and request.user.is_staff
+    user = resolve_request_user(request)
+    return bool(
+        user is not None
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "is_active", False)
+        and getattr(user, "is_staff", False)
+    )
 
 
 def is_superuser(request: HttpRequest) -> bool:
@@ -107,7 +166,13 @@ def is_superuser(request: HttpRequest) -> bool:
     Returns:
         True if the user has the ``is_superuser`` flag.
     """
-    return is_authenticated(request) and request.user.is_superuser
+    user = resolve_request_user(request)
+    return bool(
+        user is not None
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "is_active", False)
+        and getattr(user, "is_superuser", False)
+    )
 
 
 def is_object_owner(request: HttpRequest, obj: Any, owner_field: str = "user") -> bool:
@@ -121,7 +186,8 @@ def is_object_owner(request: HttpRequest, obj: Any, owner_field: str = "user") -
     Returns:
         True if the user matches the owner.
     """
-    if not is_authenticated(request):
+    user = resolve_request_user(request)
+    if not (user is not None and getattr(user, "is_authenticated", False) and getattr(user, "is_active", False)):
         return False
     owner = getattr(obj, owner_field, None)
-    return owner is not None and owner.pk == request.user.pk
+    return owner is not None and owner.pk == user.pk

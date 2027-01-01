@@ -8,6 +8,8 @@ verbose SQL logging, Django Debug Toolbar, and console email.
 
 from __future__ import annotations
 
+import importlib.util
+
 from .base import *  # noqa: F403
 from .base import INSTALLED_APPS, MIDDLEWARE, env
 
@@ -22,15 +24,15 @@ SECRET_KEY = "dev-insecure-key-do-not-use-in-production-judgeloom-2024"
 
 # ─── Debug Toolbar ─────────────────────────────────────────────────────────
 
-INSTALLED_APPS = [
-    "debug_toolbar",
-    *INSTALLED_APPS,
-]
-
-MIDDLEWARE = [
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
-    *MIDDLEWARE,
-]
+if importlib.util.find_spec("debug_toolbar") is not None:
+    INSTALLED_APPS = [
+        "debug_toolbar",
+        *INSTALLED_APPS,
+    ]
+    MIDDLEWARE = [
+        "debug_toolbar.middleware.DebugToolbarMiddleware",
+        *MIDDLEWARE,
+    ]
 
 INTERNAL_IPS = ["127.0.0.1", "::1"]
 

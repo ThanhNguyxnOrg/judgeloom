@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from datetime import datetime, timedelta  # noqa: TC003
+from typing import Any
 
 from ninja import Schema
-
-if TYPE_CHECKING:
-    from datetime import datetime, timedelta
 
 
 class ContestCreateIn(Schema):
@@ -77,6 +75,8 @@ class ContestProblemOut(Schema):
 
     id: int
     problem_id: int
+    problem_code: str = ""
+    problem_name: str = ""
     label: str
     order: int
     points: float

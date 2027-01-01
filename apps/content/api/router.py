@@ -149,7 +149,7 @@ def update_post(request: Any, slug: str, payload: PostUpdateIn) -> PostDetailOut
     if post.author_id != request.user.id and not getattr(request.user, "is_staff", False):
         raise PermissionDeniedError("You do not have permission to update this post.")
 
-    data = payload.dict(exclude_none=True)
+    data = payload.model_dump(exclude_none=True)
     organization_ids = data.pop("organization_ids", None)
     post = PostService.update_post(post, **data)
 

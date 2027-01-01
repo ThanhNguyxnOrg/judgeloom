@@ -40,11 +40,15 @@ class JudgeMaintenanceService:
 
     @staticmethod
     def cleanup_stale_sessions() -> int:
-        """Requeue stale in-flight submissions tied to offline judges.
+        """Expire stale gateway leases and requeue stale legacy in-flight submissions.
 
         Returns:
-            Number of submissions requeued for rejudging.
+            Number of jobs/submissions transitioned or requeued.
         """
+
+        from apps.judge.services.judge_gateway_service import JudgeGatewayService
+
+        expired_jobs = JudgeGatewayService.expire_stale_jobs()
 
         stale_submissions = Submission.objects.select_related("judged_on", "problem", "language").filter(
             status__in=[SubmissionStatus.COMPILING, SubmissionStatus.JUDGING],
@@ -56,4 +60,4 @@ class JudgeMaintenanceService:
         for submission in stale_submissions:
             SubmissionService.rejudge_submission(submission)
             requeued += 1
-        return requeued
+        return expired_jobs + requeued

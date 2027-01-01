@@ -51,9 +51,17 @@ CORS_ALLOW_CREDENTIALS = True
 
 # ─── Static Files ─────────────────────────────────────────────────────────
 
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
-MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+_security_idx = MIDDLEWARE.index("django.middleware.security.SecurityMiddleware")
+MIDDLEWARE.insert(_security_idx + 1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 
 # ─── Sentry ────────────────────────────────────────────────────────────────
@@ -109,3 +117,4 @@ if _sentry_dsn:
 # ─── Logging ──────────────────────────────────────────────────────────────
 
 LOGGING["root"]["level"] = "WARNING"  # noqa: F405
+LOGGING["loggers"]["apps"]["level"] = "INFO"  # noqa: F405

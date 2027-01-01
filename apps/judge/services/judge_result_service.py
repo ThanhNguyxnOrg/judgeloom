@@ -62,8 +62,26 @@ class JudgeResultService:
             return
         try:
             from apps.contests.services import RankingService
+            from core.events import CONTEST_RANKING_UPDATED
 
-            RankingService.recalculate_participation(submission.contest_participation)
+            participation = submission.contest_participation
+            RankingService.recalculate_participation(participation)
+            contest = participation.contest
+            transaction.on_commit(
+                partial(
+                    publish_sync,
+                    Event(
+                        type=CONTEST_RANKING_UPDATED,
+                        payload={
+                            "contest_key": contest.key,
+                            "participation_id": participation.pk,
+                            "user_id": participation.user_id,
+                            "score": float(participation.score),
+                        },
+                    ),
+                    group=contest.websocket_group,
+                )
+            )
         except Exception:
             logger.exception("Failed to recalculate contest score for submission %s", submission.pk)
 
@@ -83,13 +101,11 @@ class JudgeResultService:
         """Mark a claimed job as running."""
 
         locked = JudgeResultService._lock_job(job)
+        JudgeResultService._assert_owned(locked, judge)
         if locked.status == JudgeJobStatus.RUNNING:
-            if locked.claimed_by_id != judge.id:
-                raise PermissionDeniedError("This job is claimed by another judge.")
             JudgeResultService._extend_lease(locked)
             locked.save(update_fields=["lease_expires_at", "updated_at"])
             return
-        JudgeResultService._assert_owned(locked, judge)
         if locked.status != JudgeJobStatus.CLAIMED:
             raise JudgeJobConflictError("The judge job cannot be started.")
         locked.status = JudgeJobStatus.RUNNING
@@ -118,7 +134,7 @@ class JudgeResultService:
             locked.status = JudgeJobStatus.RUNNING
             locked.started_at = locked.started_at or timezone.now()
 
-        submission = locked.submission
+        submission = Submission.objects.select_for_update().get(pk=locked.submission_id)
         manifest_cases = ((locked.package.manifest if locked.package is not None else {}) or {}).get("cases") or []
         max_case = submission.current_testcase
         for case in cases:
@@ -278,7 +294,7 @@ class JudgeResultService:
         """Finalize a job as a compile/internal error."""
 
         locked = JudgeResultService._lock_job(job)
-        submission = locked.submission
+        submission = Submission.objects.select_for_update().get(pk=locked.submission_id)
         if locked.status == JudgeJobStatus.FAILED:
             if locked.claimed_by_id != judge.id:
                 raise PermissionDeniedError("This job is claimed by another judge.")
@@ -286,6 +302,8 @@ class JudgeResultService:
         JudgeResultService._assert_owned(locked, judge)
         if locked.status not in {JudgeJobStatus.CLAIMED, JudgeJobStatus.RUNNING}:
             raise JudgeJobConflictError("The judge job cannot be failed.")
+
+        SubmissionTestCase.objects.filter(submission=submission).delete()
 
         result = str(payload.get("result", SubmissionResult.IE))
         if result not in {SubmissionResult.CE, SubmissionResult.IE}:

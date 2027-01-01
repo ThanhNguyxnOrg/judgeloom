@@ -47,12 +47,14 @@ class PackageImportService:
         if not archive_name.lower().endswith(".zip"):
             raise ValidationError("Test data must be a ZIP archive.")
 
-        payload = archive_file.read()
-        archive_file.seek(0)
+        payload = archive_file.read(MAX_ARCHIVE_BYTES + 1)
         if len(payload) > MAX_ARCHIVE_BYTES:
             raise ValidationError(f"Archive exceeds maximum allowed size ({MAX_ARCHIVE_BYTES} bytes).")
+        if hasattr(archive_file, "seek"):
+            archive_file.seek(0)
         digest = hashlib.sha256(payload).hexdigest()
 
+        problem = Problem.objects.select_for_update().get(pk=problem.pk)
         existing = ProblemPackage.objects.filter(problem=problem, sha256=digest).first()
         if existing is not None:
             if activate:
@@ -232,11 +234,29 @@ class PackageImportService:
                     "answer": answer_file,
                     "group": str(item.get("group") or "default"),
                     "points": parsed_points,
-                    "input_sha256": hashlib.sha256(zf.read(input_file)).hexdigest(),
-                    "answer_sha256": hashlib.sha256(zf.read(answer_file)).hexdigest(),
+                    "input_sha256": PackageImportService._hash_zip_entry(zf, input_file),
+                    "answer_sha256": PackageImportService._hash_zip_entry(zf, answer_file),
                 }
             )
         return PackageImportService._apply_default_points(problem, cases)
+
+    @staticmethod
+    def _hash_zip_entry(zf: zipfile.ZipFile, name: str) -> str:
+        """Hash a ZIP entry in fixed-size chunks while enforcing uncompressed byte bounds."""
+        hasher = hashlib.sha256()
+        total = 0
+        with zf.open(name, "r") as stream:
+            while True:
+                chunk = stream.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UNCOMPRESSED_BYTES:
+                    raise ValidationError(
+                        f"Archive exceeds maximum uncompressed size ({MAX_UNCOMPRESSED_BYTES} bytes)."
+                    )
+                hasher.update(chunk)
+        return hasher.hexdigest()
 
     @staticmethod
     def _file_cases(
@@ -280,8 +300,8 @@ class PackageImportService:
                     "answer": answer_file,
                     "group": "default",
                     "points": None,
-                    "input_sha256": hashlib.sha256(zf.read(input_file)).hexdigest(),
-                    "answer_sha256": hashlib.sha256(zf.read(answer_file)).hexdigest(),
+                    "input_sha256": PackageImportService._hash_zip_entry(zf, input_file),
+                    "answer_sha256": PackageImportService._hash_zip_entry(zf, answer_file),
                 }
             )
         return PackageImportService._apply_default_points(problem, cases)

@@ -85,6 +85,9 @@ def _require_org_admin(org: Organization, user: User) -> None:
 def _org_out(org: Organization) -> OrgOut:
     """Convert organization model into API output payload."""
 
+    member_count = getattr(org, "_member_count", None)
+    if member_count is None:
+        member_count = org.member_count
     return OrgOut(
         id=org.id,
         name=org.name,
@@ -92,7 +95,7 @@ def _org_out(org: Organization) -> OrgOut:
         short_name=org.short_name,
         about=org.about,
         is_open=org.is_open,
-        member_count=org.member_count,
+        member_count=int(member_count),
         creation_date=org.creation_date,
     )
 
@@ -117,8 +120,10 @@ def _request_out(request_obj: OrganizationRequest) -> OrgRequestOut:
 def list_organizations(request: HttpRequest) -> list[OrgOut]:
     """List available organizations."""
 
+    from django.db.models import Count
+
     _ = request
-    organizations = Organization.objects.all().order_by("name")
+    organizations = Organization.objects.annotate(_member_count=Count("members")).order_by("name")
     return [_org_out(org) for org in organizations]
 
 
