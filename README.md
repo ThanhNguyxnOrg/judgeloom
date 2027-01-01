@@ -5,72 +5,87 @@
     <img src="docs/assets/logo.png" alt="JudgeLoom" width="300" />
   </picture>
 
-  # 🚀 JudgeLoom
+  # JudgeLoom
 
-  **API-first online judge control plane with a sandboxed Go judge worker.**
+  **Full-stack online judge platform: Django control plane, sandboxed Go judge worker, and Next.js web client.**
 
   [![CI](https://img.shields.io/github/actions/workflow/status/ThanhNguyxnOrg/judgeloom/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/ThanhNguyxnOrg/judgeloom/actions/workflows/ci.yml)
   [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Django](https://img.shields.io/badge/django-6.1-092E20.svg?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
+  [![Next.js](https://img.shields.io/badge/next.js-15-000000.svg?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
   [![Go](https://img.shields.io/badge/go-1.27-00ADD8.svg?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
   [![PostgreSQL](https://img.shields.io/badge/postgres-16-336791.svg?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
   [![Redis](https://img.shields.io/badge/redis-7-DC382D.svg?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
-  [![Docker](https://img.shields.io/badge/docker-compose-2496ED.svg?style=for-the-badge&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
   [![License](https://img.shields.io/badge/license-AGPL--3.0-brightgreen.svg?style=for-the-badge)](LICENSE)
-  [![Status](https://img.shields.io/badge/status-active-blue.svg?style=for-the-badge)](docs/README.md)
 </div>
 
 <br />
 
 > [!NOTE]
-> **JudgeLoom** is a full-stack online judge platform: Django control plane,
-> Go worker, go-judge sandbox (8 languages: `PY3`, `C`, `CPP17`, `CPP20`,
-> `JAVA`, `GO`, `JS`, `RUST`), and Next.js web client under `frontend/`.
-> Start with the **[Quickstart](docs/getting-started/quickstart.md)** or
-> browse the **[documentation hub](docs/README.md)**.
+> **JudgeLoom** is a full-stack online judge platform combining a Django Ninja control plane,
+> a pull-based Go worker backed by `go-judge` (8 runtimes: `PY3`, `C`, `CPP17`, `CPP20`,
+> `JAVA`, `GO`, `JS`, `RUST`), and a Next.js App Router web client under `frontend/`.
+> Start with the **[Quickstart](docs/getting-started/quickstart.md)** or browse the
+> **[documentation hub](docs/README.md)**.
 
 ---
 
-## ✨ Why JudgeLoom?
+## Live demo screenshots
 
-- 🔒 **Control and execution are separate.** Django never runs participant code.
-- ⚖️ **Pull-based judge workers.** Workers claim leased jobs and report
-  per-case results; the server remains the scoring authority.
-- 📦 **Immutable packages.** Test data is SHA-256-addressed, hashed per file,
-  cached by workers, and safe for rejudges.
-- 🧪 **Real sandboxing.** go-judge runs Python/C++ with CPU, memory, process,
-  output, and filesystem limits.
-- 🧰 **Testlib ecosystem.** Inline checkers, validators, interactive checkers,
-  and a package-authoring CLI with embedded Testlib support.
-- 🏆 **Contest-ready domain.** ICPC/IOI/AtCoder/ECOO formats, freeze,
-  participation-bound submissions, Elo-MMR ratings.
-- 📡 **Typed API and live updates.** Django Ninja + Pydantic + Channels.
-- 🛡️ **Operationally hardened.** JWT/session auth, hashed judge tokens, Redis
-  auth, production secret validation, read-only/authenticated go-judge.
-- 🧭 **Docs that link together.** Every operational path has a runbook and
-  cross-links to the next step.
+| Home & judge pipeline | Problem workspace |
+| :---: | :---: |
+| ![JudgeLoom home and interactive judge pipeline](docs/assets/screenshots/home.png) | ![Problem statement and multi-language code editor](docs/assets/screenshots/problem-workspace.png) |
+| **Live contest scoreboard** | **Elo-MMR rating history** |
+| ![Live contest problems and scoreboard](docs/assets/screenshots/contest-scoreboard.png) | ![Elo-MMR rating progression chart](docs/assets/screenshots/ratings.png) |
 
 ---
 
-## 🏛️ Architecture at a glance
+## Key features
+
+- **Isolated execution.** Django never runs participant code. Pull-based Go workers lease jobs and run submissions inside `go-judge` with CPU, memory, process, output, and filesystem limits.
+- **Eight canonical runtimes.** `PY3`, `C`, `CPP17`, `CPP20`, `JAVA`, `GO`, `JS`, and `RUST` stay aligned across `seed_languages`, `worker/internal/language/profiles.go`, and `docker/Dockerfile.gojudge`.
+- **Immutable SHA-256 packages.** Test archives are hashed per file, cached on workers, and safe for deterministic rejudges.
+- **Testlib ecosystem.** Inline checkers, validators, interactive checkers, and the `judgeloom-package` authoring CLI with embedded Testlib support.
+- **Contest engine.** ICPC, IOI, AtCoder, and ECOO scoring formats, freeze windows, live and virtual participations, and Elo-MMR ratings.
+- **Full-stack web client.** Next.js 15 App Router UI with Markdown statements, multi-language code editor, custom stdin runs, live WebSocket verdict streaming, Recharts rating graphs, light/dark themes, and judge administration.
+- **Operational hardening.** JWT and session auth, hashed judge tokens, Redis auth, explicit production secret validation, and clean Compose healthchecks.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  U[Users / API clients] -->|HTTPS + JWT| API[Django control plane]
+  U[Browser / API clients] -->|HTTPS / WS| FE[Next.js frontend]
+  FE -->|REST + WebSocket| API[Django control plane]
   API --> DB[(PostgreSQL)]
   API --> R[(Redis)]
   API --> C[Celery / Channels]
   W[Go judge worker] -->|pull jobs / report| API
-  W -->|token| G[go-judge]
-  G --> S[Python 3 / C++17 sandbox]
+  W -->|auth token| G[go-judge sandbox]
+  G --> S[8 runtimes: PY3, C, CPP17, CPP20, JAVA, GO, JS, RUST]
 ```
 
-Read the full [architecture overview](docs/architecture/overview.md) and
-[security model](docs/architecture/security.md).
+Read the full [architecture overview](docs/architecture/overview.md) and [security model](docs/architecture/security.md).
 
 ---
 
-## 🚀 Quick start
+## Supported judge runtimes
+
+| Key | Compiler / Runtime | Source file |
+| :--- | :--- | :--- |
+| `PY3` | `python3` | `main.py` |
+| `C` | `gcc -O2 -std=c11 -o main main.c -lm` | `main.c` |
+| `CPP17` | `g++ -O2 -std=c++17 -o main main.cpp` | `main.cpp` |
+| `CPP20` | `g++ -O2 -std=c++20 -o main main.cpp` | `main.cpp` |
+| `JAVA` | `javac` / `java` (OpenJDK 21) | `Main.java` |
+| `GO` | `go build -o main main.go` | `main.go` |
+| `JS` | `node` | `main.js` |
+| `RUST` | `rustc -O -o main main.rs` | `main.rs` |
+
+---
+
+## Quick start
 
 ### Docker Compose (full stack)
 
@@ -78,89 +93,65 @@ Read the full [architecture overview](docs/architecture/overview.md) and
 git clone https://github.com/ThanhNguyxnOrg/judgeloom.git
 cd judgeloom
 cp .env.example .env
-# set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD,
+# Set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD,
 # GO_JUDGE_AUTH_TOKEN, JUDGELOOM_JUDGE_TOKEN, JUDGELOOM_JUDGE_NAME
 
-docker compose up -d --build postgres redis web go-judge
+docker compose up -d --build
 docker compose exec web python manage.py migrate
 docker compose exec web python manage.py seed_users
 docker compose exec web python manage.py seed_languages
 docker compose exec web python manage.py seed_problems
+docker compose exec web python manage.py seed_demo   # optional realistic demo data
 
 curl -fsS http://127.0.0.1:8000/api/health/ready
 ```
 
-Then follow **[Your first submission](docs/getting-started/first-submission.md)**
-to import a package, start the worker, and get a real verdict.
+- Web UI: <http://127.0.0.1:3000>
+- Swagger API: <http://127.0.0.1:8000/api/docs>
+- Health: <http://127.0.0.1:8000/api/health/ready>
 
-### Local Python
+### Local development (backend + frontend)
 
 ```bash
+# Backend
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements/base.txt -r requirements/testing.txt
-
-cp .env.example .env
-# Leave DATABASE_URL empty for SQLite, or set PostgreSQL.
+export DJANGO_SECRET_KEY="dev-local-only-secret-key"
 python manage.py migrate
 python manage.py seed_users
 python manage.py seed_languages
 python manage.py seed_problems
-python manage.py runserver
+python manage.py seed_demo
+python manage.py runserver 127.0.0.1:8000
+
+# Frontend (new terminal)
+cd frontend
+npm ci
+npm run dev
 ```
 
-- Swagger: <http://127.0.0.1:8000/api/docs>
-- Health: <http://127.0.0.1:8000/api/health/ready>
-- Full guide: [Quickstart](docs/getting-started/quickstart.md)
-
 ---
 
-## 📚 Documentation map
-
-| Start | Understand | Operate | Reference |
-| :--- | :--- | :--- | :--- |
-| [🏁 Quickstart](docs/getting-started/quickstart.md) | [🏛️ Architecture](docs/architecture/overview.md) | [🚢 Deployment](docs/operations/deployment.md) | [📡 API](docs/reference/api.md) |
-| [⚙️ Configuration](docs/getting-started/configuration.md) | [🔐 Security](docs/architecture/security.md) | [🧯 Troubleshooting](docs/operations/troubleshooting.md) | [📦 Package format](docs/reference/package-format.md) |
-| [🎯 First submission](docs/getting-started/first-submission.md) | [⚖️ Protocol v1](docs/judge/protocol-v1.md) | [🧪 Testing](docs/development/testing.md) | [📖 Glossary](docs/reference/glossary.md) |
-| [🧰 Package authoring](docs/judge/package-authoring.md) | [🤖 Worker runbook](docs/judge/worker.md) | [🤝 Contributing](CONTRIBUTING.md) | [📚 Docs hub](docs/README.md) |
-
----
-
-## 🛠️ Tech stack
-
-| Layer | Technology | Role |
-| :--- | :--- | :--- |
-| Control plane | Django 6.1 | Domain, ORM, admin, auth |
-| API | Django Ninja + Pydantic v2 | Typed REST + OpenAPI |
-| Real-time | Django Channels | WebSocket submission/contest feeds |
-| Async | Celery + Redis | Background tasks and maintenance |
-| Primary DB | PostgreSQL 16 | Durable relational state |
-| Cache/broker | Redis 7 | Cache, sessions, Celery, Channels |
-| Judge worker | Go 1.27 | Pull loop, package cache, execution |
-| Sandbox | go-judge 1.14.1 | Namespace/cgroup isolation |
-| Checkers | Testlib / exact / interactive | Verdict contracts |
-| Authoring | `judgeloom-package` | Generator + solution → static ZIP |
-
----
-
-## 📂 Project structure
+## Project structure
 
 ```text
 judgeloom/
 ├── apps/                 # Domain apps: accounts, problems, contests, submissions, judge, ...
-├── config/               # Settings, URLs, ASGI/WSGI, Celery
-├── core/                 # Events, permissions, middleware, shared models/utilities
-├── worker/               # Go judge worker + package authoring CLI
+├── config/               # Django settings, URLs, ASGI/WSGI, Celery
+├── core/                 # Events, permissions, middleware, cache, shared models
+├── worker/               # Go judge worker + judgeloom-package CLI
+├── frontend/             # Next.js 15 App Router web client
 ├── tests/                # Pytest suite
-├── docs/                 # Documentation hub and runbooks
-├── docker/               # Dockerfiles for web, judge worker, go-judge
-├── docker-compose.yml    # Development stack
+├── docs/                 # Documentation hub, runbooks, and brand assets
+├── docker/               # Dockerfiles for web, judge worker, and go-judge
+├── docker-compose.yml    # Development full stack
 └── docker-compose.prod.yml
 ```
 
 ---
 
-## 🧪 Quality gates
+## Quality gates
 
 ```bash
 pytest -q
@@ -169,57 +160,37 @@ ruff check .
 cd worker
 go vet ./...
 go test ./...
+
+cd ../frontend
+npm run typecheck
+npm run build
+npm audit
 ```
 
-Real sandbox integration (requires Docker + go-judge):
+Real sandbox integration (requires Docker + `go-judge`):
 
 ```bash
 bash worker/scripts/test-sandbox.sh
 ```
 
-The repository also verifies Compose renders, a production image build, and
-production secret validation. See [Testing](docs/development/testing.md) for the
-full matrix.
+See [Testing](docs/development/testing.md) for the full verification matrix.
 
 ---
 
-## 🔐 Security
+## Documentation map
+
+| Start | Understand | Operate | Reference |
+| :--- | :--- | :--- | :--- |
+| [Quickstart](docs/getting-started/quickstart.md) | [Architecture](docs/architecture/overview.md) | [Deployment](docs/operations/deployment.md) | [API](docs/reference/api.md) |
+| [Configuration](docs/getting-started/configuration.md) | [Security](docs/architecture/security.md) | [Troubleshooting](docs/operations/troubleshooting.md) | [Package format](docs/reference/package-format.md) |
+| [First submission](docs/getting-started/first-submission.md) | [Protocol v1](docs/judge/protocol-v1.md) | [Testing](docs/development/testing.md) | [Glossary](docs/reference/glossary.md) |
+| [Package authoring](docs/judge/package-authoring.md) | [Worker runbook](docs/judge/worker.md) | [Contributing](CONTRIBUTING.md) | [Docs hub](docs/README.md) |
+
+---
+
+## Security & license
 
 - Report vulnerabilities privately via [`SECURITY.md`](SECURITY.md).
-- Read the [security model](docs/architecture/security.md) before deployment.
-- Never commit `.env`, tokens, private packages, or database dumps.
-- Production requires explicit secrets and a TLS reverse proxy.
-- go-judge is privileged: run it on a dedicated judge host and keep it off the
-  public network.
-
----
-
-## 🤝 Contributing
-
-We welcome contributions. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
-[development/testing guide](docs/development/testing.md).
-
-1. Fork and create a topic branch.
-2. Add tests and update docs.
-3. Run the quality gates.
-4. Commit with [Conventional Commits](https://www.conventionalcommits.org/).
-5. Open a PR against `master`.
-
-By participating, you agree to the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
-
----
-
-## 📄 License
-
-Distributed under the **GNU Affero General Public License v3.0**. See
-[`LICENSE`](LICENSE) for the full text.
-
----
-
-<div align="center">
-  <sub>Built with ❤️ for the competitive programming community.</sub><br />
-  <a href="docs/README.md">Documentation hub</a> ·
-  <a href="docs/getting-started/quickstart.md">Quickstart</a> ·
-  <a href="docs/architecture/overview.md">Architecture</a> ·
-  <a href="SECURITY.md">Security</a>
-</div>
+- Read the [security model](docs/architecture/security.md) before exposing the service publicly.
+- `go-judge` is privileged infrastructure: keep it isolated on a dedicated judge host and off public networks.
+- Licensed under **AGPL-3.0-or-later**. See [`LICENSE`](LICENSE).
