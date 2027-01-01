@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/language"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/language"
 )
 
 var ErrUnsupportedLanguage = errors.New("unsupported language")
@@ -35,6 +35,27 @@ func (r *Runner) Prepare(
 	memoryLimit int64,
 ) (executor.RunSpec, error) {
 	return r.PrepareWithFiles(ctx, languageKey, source, memoryLimit, nil)
+}
+
+const minCompileMemoryBytes int64 = 256 << 20
+
+func compileMemoryLimit(memoryLimit int64) int64 {
+	if memoryLimit > minCompileMemoryBytes {
+		return memoryLimit
+	}
+	return minCompileMemoryBytes
+}
+
+// CleanupPrepared deletes any cached compiled binaries created in go-judge.
+func (r *Runner) CleanupPrepared(ctx context.Context, prepared executor.RunSpec) {
+	if r == nil || r.Judge == nil {
+		return
+	}
+	for _, fileID := range prepared.CopyInCached {
+		if fileID != "" {
+			_ = r.Judge.DeleteFile(ctx, fileID)
+		}
+	}
 }
 
 // PrepareWithFiles compiles trusted package code (checkers, validators,
@@ -69,7 +90,7 @@ func (r *Runner) PrepareWithFiles(
 		compileSpec.CopyIn = copyIn
 		compileSpec.CPUTime = 10 * time.Second
 		compileSpec.ClockTime = 20 * time.Second
-		compileSpec.MemoryBytes = memoryLimit
+		compileSpec.MemoryBytes = compileMemoryLimit(memoryLimit)
 		compileSpec.ProcLimit = 64
 		compiled, err := r.Judge.Run(ctx, compileSpec)
 		if err != nil {
@@ -105,6 +126,7 @@ func (r *Runner) CompileAndRun(
 	if err != nil {
 		return executor.RunResult{}, err
 	}
+	defer r.CleanupPrepared(context.Background(), runSpec)
 	return r.RunPrepared(ctx, runSpec, input, nil, timeLimit, memoryLimit)
 }
 

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/language"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/language"
 )
 
 func TestProfiles(t *testing.T) {
@@ -29,8 +29,8 @@ func TestProfiles(t *testing.T) {
 	if len(cpp.Compile.CopyOutCached) != 1 || cpp.Compile.CopyOutCached[0] != "main" {
 		t.Fatalf("unexpected C++ copyOutCached: %v", cpp.Compile.CopyOutCached)
 	}
-	if _, ok := language.Get("RUST"); ok {
-		t.Fatal("unexpected RUST profile")
+	if _, ok := language.Get("COBOL"); ok {
+		t.Fatal("unexpected COBOL profile")
 	}
 }
 
@@ -70,7 +70,13 @@ func TestRunnerPythonCompileAndRun(t *testing.T) {
 
 func TestRunnerCppCompilesCachedBinaryThenRuns(t *testing.T) {
 	calls := 0
+	deleted := ""
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			deleted = r.URL.Path
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		calls++
 		var request map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
@@ -104,8 +110,8 @@ func TestRunnerCppCompilesCachedBinaryThenRuns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CompileAndRun: %v", err)
 	}
-	if result.Status != "AC" || calls != 2 {
-		t.Fatalf("unexpected result/calls: %+v calls=%d", result, calls)
+	if result.Status != "AC" || calls != 2 || deleted != "/file/bin-1" {
+		t.Fatalf("unexpected result/calls/deleted: %+v calls=%d deleted=%q", result, calls, deleted)
 	}
 }
 
@@ -130,7 +136,7 @@ func TestRunnerCompileErrorDoesNotRun(t *testing.T) {
 
 func TestRunnerRejectsUnknownLanguage(t *testing.T) {
 	runner := &Runner{}
-	_, err := runner.CompileAndRun(context.Background(), "RUST", "fn main(){}", nil, time.Second, 1024*1024)
+	_, err := runner.CompileAndRun(context.Background(), "COBOL", "DISPLAY 1", nil, time.Second, 1024*1024)
 	if !errors.Is(err, ErrUnsupportedLanguage) {
 		t.Fatalf("expected ErrUnsupportedLanguage, got %v", err)
 	}

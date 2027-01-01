@@ -69,11 +69,17 @@ type pipeMap struct {
 	Name  string    `json:"name,omitempty"`
 }
 
-func (g *GoJudge) Version(ctx context.Context) (VersionInfo, error) {
-	httpClient := g.Client
-	if httpClient == nil {
-		httpClient = http.DefaultClient
+var defaultHTTPClient = &http.Client{Timeout: 60 * time.Second}
+
+func (g *GoJudge) httpClient() *http.Client {
+	if g.Client != nil {
+		return g.Client
 	}
+	return defaultHTTPClient
+}
+
+func (g *GoJudge) Version(ctx context.Context) (VersionInfo, error) {
+	httpClient := g.httpClient()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(g.BaseURL, "/")+"/version", nil)
 	if err != nil {
 		return VersionInfo{}, err
@@ -103,10 +109,7 @@ func (g *GoJudge) Version(ctx context.Context) (VersionInfo, error) {
 
 // CheckAuth verifies a token-protected endpoint; /version is public.
 func (g *GoJudge) CheckAuth(ctx context.Context) error {
-	httpClient := g.Client
-	if httpClient == nil {
-		httpClient = http.DefaultClient
-	}
+	httpClient := g.httpClient()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(g.BaseURL, "/")+"/file/__judgeloom_worker_probe__", nil)
 	if err != nil {
 		return err
@@ -121,7 +124,33 @@ func (g *GoJudge) CheckAuth(ctx context.Context) error {
 	if resp.StatusCode == http.StatusUnauthorized {
 		return errors.New("go-judge rejected the worker token; check GO_JUDGE_TOKEN")
 	}
+	if resp.StatusCode >= 500 {
+		return fmt.Errorf("go-judge auth probe returned %d", resp.StatusCode)
+	}
 	return nil
+}
+
+// DeleteFile removes a cached fileId from go-judge so /tmp and memory do not fill up.
+func (g *GoJudge) DeleteFile(ctx context.Context, fileID string) error {
+	if fileID == "" || g.BaseURL == "" {
+		return nil
+	}
+	httpClient := g.httpClient()
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, strings.TrimRight(g.BaseURL, "/")+"/file/"+fileID, nil)
+	if err != nil {
+		return err
+	}
+	g.authorize(req)
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 || resp.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	return fmt.Errorf("go-judge delete file %s: %d", fileID, resp.StatusCode)
 }
 
 func (g *GoJudge) Run(ctx context.Context, spec RunSpec) (RunResult, error) {
@@ -131,10 +160,10 @@ func (g *GoJudge) Run(ctx context.Context, spec RunSpec) (RunResult, error) {
 	}
 	results, err := g.doRunWithRetry(ctx, request)
 	if err != nil {
-		return RunResult{Status: "IE", Error: err.Error()}, nil
+		return RunResult{}, err
 	}
 	if len(results) == 0 {
-		return RunResult{Status: "IE", Error: "go-judge returned no results"}, nil
+		return RunResult{}, errors.New("go-judge returned no results")
 	}
 	return toRunResult(results[0], "stdout", "stderr"), nil
 }
@@ -196,10 +225,7 @@ func (g *GoJudge) doRun(ctx context.Context, request runRequest) ([]runResult, e
 	}
 
 	url := strings.TrimRight(g.BaseURL, "/") + "/run"
-	httpClient := g.Client
-	if httpClient == nil {
-		httpClient = http.DefaultClient
-	}
+	httpClient := g.httpClient()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err

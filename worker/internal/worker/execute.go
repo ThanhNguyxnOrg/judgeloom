@@ -10,12 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/checker"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	store "github.com/ThanhNguyxnOrg/judgeloom-worker/internal/package"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/checker"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	store "github.com/ThanhNguyxnOrg/judgeloom/worker/internal/package"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
 )
 
 type JobExecutor struct {
@@ -121,11 +122,20 @@ func (e *JobExecutor) Execute(ctx context.Context, job *api.Job) ([]api.CaseResu
 		checkerSpec = job.Checker
 	}
 	checkerImpl := e.Checker
+	var testlibChecker *checker.TestlibChecker
 	switch checkerSpec.Type {
 	case "testlib":
-		checkerImpl = &checker.TestlibChecker{Judge: e.Judge}
+		testlibChecker = &checker.TestlibChecker{Judge: e.Judge}
+		checkerImpl = testlibChecker
 	case "none":
 		checkerImpl = checker.NoopChecker{}
+	}
+	if testlibChecker != nil {
+		defer func() {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			testlibChecker.Close(cleanupCtx)
+		}()
 	}
 	if checkerImpl == nil {
 		checkerImpl = &checker.ExactChecker{}
@@ -137,11 +147,26 @@ func (e *JobExecutor) Execute(ctx context.Context, job *api.Job) ([]api.CaseResu
 		if err != nil {
 			return nil, err
 		}
+		defer func() {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			inputValidator.Close(cleanupCtx)
+		}()
 	}
 
 	if checkerSpec.Type == "interactive" {
 		return e.executeInteractive(ctx, dir, job, cases, checkerSpec, inputValidator, timeLimit, memoryBytes)
 	}
+
+	prepared, err := e.Runner.Prepare(ctx, job.Language, job.Source, memoryBytes)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		e.Runner.CleanupPrepared(cleanupCtx, prepared)
+	}()
 
 	results := make([]api.CaseResult, 0, len(cases))
 	for index, testCase := range cases {
@@ -169,7 +194,7 @@ func (e *JobExecutor) Execute(ctx context.Context, job *api.Job) ([]api.CaseResu
 			}
 		}
 
-		run, err := e.Runner.CompileAndRun(ctx, job.Language, job.Source, input, timeLimit, memoryBytes)
+		run, err := e.Runner.RunPrepared(ctx, prepared, input, nil, timeLimit, memoryBytes)
 		if err != nil {
 			return nil, err
 		}
@@ -196,7 +221,7 @@ func (e *JobExecutor) Execute(ctx context.Context, job *api.Job) ([]api.CaseResu
 			return nil, err
 		}
 		result.Status = checked.Status
-		result.Feedback = checked.Message
+		result.Feedback = truncate([]byte(checked.Message), 4096)
 		result.Output = truncate(run.Stdout, 4096)
 		if checked.Status == "AC" {
 			result.Points = testCase.Points
@@ -222,6 +247,21 @@ func (e *JobExecutor) executeInteractive(
 	memoryBytes int64,
 ) ([]api.CaseResult, error) {
 	interactive := &checker.InteractiveChecker{Judge: e.Judge, Runner: e.Runner}
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		interactive.Close(cleanupCtx)
+	}()
+	prepared, err := e.Runner.Prepare(ctx, job.Language, job.Source, memoryBytes)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		e.Runner.CleanupPrepared(cleanupCtx, prepared)
+	}()
+
 	results := make([]api.CaseResult, 0, len(cases))
 
 	for index, testCase := range cases {
@@ -242,7 +282,7 @@ func (e *JobExecutor) executeInteractive(
 			}
 		}
 
-		checked, err := interactive.Check(ctx, spec, job.Language, job.Source, input, timeLimit, memoryBytes)
+		checked, err := interactive.CheckPrepared(ctx, spec, prepared, input, timeLimit, memoryBytes)
 		if err != nil {
 			return nil, err
 		}
@@ -250,6 +290,8 @@ func (e *JobExecutor) executeInteractive(
 			CaseNumber:  index + 1,
 			Status:      checked.Status,
 			TotalPoints: testCase.Points,
+			TimeUsed:    float64(checked.Time) / float64(time.Second),
+			MemoryUsed:  checked.Memory / 1024,
 			Feedback:    checked.Message,
 		}
 		if checked.Status == "AC" {
@@ -301,7 +343,11 @@ func truncate(data []byte, limit int) string {
 	if len(data) <= limit {
 		return string(data)
 	}
-	return string(data[:limit])
+	cut := limit
+	for cut > 0 && !utf8.RuneStart(data[cut]) {
+		cut--
+	}
+	return string(data[:cut])
 }
 
 func min(left, right float64) float64 {

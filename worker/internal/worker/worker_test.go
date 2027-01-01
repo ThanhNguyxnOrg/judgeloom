@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
 )
 
 type fakeClient struct {

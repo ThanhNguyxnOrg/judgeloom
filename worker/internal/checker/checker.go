@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/third_party/testlib"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/third_party/testlib"
 )
 
 var pointsPattern = regexp.MustCompile(`(?i)points?\s+([0-9]+(?:\.[0-9]+)?)`)
@@ -20,6 +20,8 @@ type Result struct {
 	Status  string
 	Points  float64
 	Message string
+	Time    time.Duration
+	Memory  int64
 }
 
 type Checker interface {
@@ -46,6 +48,19 @@ type TestlibChecker struct {
 
 	mu     sync.Mutex
 	fileID string
+}
+
+func (c *TestlibChecker) Close(ctx context.Context) {
+	if c == nil || c.Judge == nil {
+		return
+	}
+	c.mu.Lock()
+	fileID := c.fileID
+	c.fileID = ""
+	c.mu.Unlock()
+	if fileID != "" {
+		_ = c.Judge.DeleteFile(ctx, fileID)
+	}
 }
 
 func (c *TestlibChecker) Check(
@@ -93,9 +108,9 @@ func (c *TestlibChecker) Check(
 		return Result{Status: "AC"}, nil
 	case 1:
 		return Result{Status: "WA", Message: checkerMessage(ran)}, nil
-	case 2:
+	case 2, 4, 8:
 		return Result{Status: "PE", Message: checkerMessage(ran)}, nil
-	case 5:
+	case 7, 5:
 		return Result{Status: "PT", Points: parsePoints(string(ran.Stderr)), Message: checkerMessage(ran)}, nil
 	default:
 		return Result{Status: "IE", Message: checkerMessage(ran)}, nil

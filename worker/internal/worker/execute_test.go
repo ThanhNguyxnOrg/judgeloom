@@ -13,11 +13,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/checker"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	store "github.com/ThanhNguyxnOrg/judgeloom-worker/internal/package"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/checker"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	store "github.com/ThanhNguyxnOrg/judgeloom/worker/internal/package"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
 )
 
 type fakeDownloader struct {
@@ -314,6 +314,61 @@ func TestExecuteHonorsNoneChecker(t *testing.T) {
 	}
 	if len(cases) != 1 || cases[0].Status != "AC" || cases[0].Points != 100 {
 		t.Fatalf("unexpected none-checker cases: %+v", cases)
+	}
+}
+
+func TestExecuteCompilesOnceAcrossCasesAndCleansUpCachedFile(t *testing.T) {
+	compileCalls := 0
+	runCalls := 0
+	deletedIDs := []string{}
+	executorUnderTest := testExecutor(t, "CPP17", api.Checker{}, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			deletedIDs = append(deletedIDs, r.URL.Path)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		var req struct {
+			Cmd []struct {
+				Args []string `json:"args"`
+			} `json:"cmd"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Fatal(err)
+		}
+		if len(req.Cmd) > 0 && len(req.Cmd[0].Args) > 0 && req.Cmd[0].Args[0] == "g++" {
+			compileCalls++
+			_ = json.NewEncoder(w).Encode([]map[string]any{{
+				"status":  "Accepted",
+				"fileIds": map[string]string{"main": "bin-cpp-1"},
+			}})
+			return
+		}
+		runCalls++
+		output := "3\n"
+		if runCalls == 2 {
+			output = "7\n"
+		}
+		_ = json.NewEncoder(w).Encode([]map[string]any{{
+			"status":     "Accepted",
+			"exitStatus": 0,
+			"time":       1000000,
+			"memory":     2048,
+			"files":      map[string]string{"stdout": output},
+		}})
+	})
+
+	cases, err := executorUnderTest.Execute(context.Background(), executionJob(t, "CPP17"))
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if len(cases) != 2 || cases[0].Status != "AC" || cases[1].Status != "AC" {
+		t.Fatalf("unexpected cases: %+v", cases)
+	}
+	if compileCalls != 1 || runCalls != 2 {
+		t.Fatalf("expected 1 compile + 2 runs, got compile=%d run=%d", compileCalls, runCalls)
+	}
+	if len(deletedIDs) != 1 || deletedIDs[0] != "/file/bin-cpp-1" {
+		t.Fatalf("expected cached binary cleanup, got %v", deletedIDs)
 	}
 }
 

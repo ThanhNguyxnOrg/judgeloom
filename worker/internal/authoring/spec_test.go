@@ -136,7 +136,7 @@ func TestLoadSpecRejectsInvalidInputs(t *testing.T) {
 		{
 			name: "unsupported language",
 			mutate: func(spec map[string]any) {
-				spec["generator"] = map[string]any{"language": "RUST", "source": "x"}
+				spec["generator"] = map[string]any{"language": "COBOL", "source": "x"}
 			},
 			match: "unsupported language",
 		},

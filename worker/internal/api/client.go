@@ -12,7 +12,12 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
+
+const maxResponseBytes int64 = 64<<20 + 1
+
+var defaultAPIHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
 var ErrHashMismatch = errors.New("package hash mismatch")
 
@@ -35,7 +40,7 @@ type HTTPClient struct {
 
 func NewClient(baseURL, token string, httpClient *http.Client) *HTTPClient {
 	if httpClient == nil {
-		httpClient = http.DefaultClient
+		httpClient = defaultAPIHTTPClient
 	}
 	return &HTTPClient{
 		baseURL: strings.TrimRight(baseURL, "/"),
@@ -134,9 +139,12 @@ func (c *HTTPClient) request(ctx context.Context, method, path string, in any) (
 	}
 	defer resp.Body.Close()
 
-	payload, err := io.ReadAll(resp.Body)
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
 		return resp.StatusCode, nil, fmt.Errorf("read response: %w", err)
+	}
+	if int64(len(payload)) >= maxResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("judge api response exceeded size limit")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		var apiErr APIError

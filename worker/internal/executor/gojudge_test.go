@@ -237,7 +237,7 @@ func TestGoJudgeMapsStatuses(t *testing.T) {
 	}
 }
 
-func TestGoJudgeHTTPFailureRetriesThenReturnsIE(t *testing.T) {
+func TestGoJudgeHTTPFailureRetriesThenReturnsError(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
@@ -246,11 +246,25 @@ func TestGoJudgeHTTPFailureRetriesThenReturnsIE(t *testing.T) {
 	defer server.Close()
 
 	judge := &GoJudge{BaseURL: server.URL, Client: server.Client(), RetryDelay: time.Millisecond}
-	result, err := judge.Run(context.Background(), RunSpec{Args: []string{"true"}})
-	if err != nil {
-		t.Fatalf("Run: %v", err)
+	_, err := judge.Run(context.Background(), RunSpec{Args: []string{"true"}})
+	if err == nil || calls != 2 {
+		t.Fatalf("expected error after 2 calls, got err=%v calls=%d", err, calls)
 	}
-	if result.Status != "IE" || calls != 2 {
-		t.Fatalf("unexpected result/calls: %+v calls=%d", result, calls)
+}
+
+func TestGoJudgeDeleteFile(t *testing.T) {
+	var method, path string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method, path = r.Method, r.URL.Path
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	judge := &GoJudge{BaseURL: server.URL, Client: server.Client()}
+	if err := judge.DeleteFile(context.Background(), "file-123"); err != nil {
+		t.Fatalf("DeleteFile: %v", err)
+	}
+	if method != http.MethodDelete || path != "/file/file-123" {
+		t.Fatalf("unexpected delete request: %s %s", method, path)
 	}
 }

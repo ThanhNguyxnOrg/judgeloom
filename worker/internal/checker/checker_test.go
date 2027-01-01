@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
 )
 
 func TestNoopCheckerAcceptsAnything(t *testing.T) {
@@ -42,7 +42,10 @@ func TestTestlibCheckerMapsExitCodes(t *testing.T) {
 		{name: "wrong answer", exitStatus: 1, wantStatus: "WA"},
 		{name: "presentation", exitStatus: 2, wantStatus: "PE"},
 		{name: "fail", exitStatus: 3, wantStatus: "IE"},
-		{name: "partial", exitStatus: 5, stderr: "points 50\n", wantStatus: "PT", wantPoints: 50},
+		{name: "dirt", exitStatus: 4, wantStatus: "PE"},
+		{name: "partial legacy", exitStatus: 5, stderr: "points 50\n", wantStatus: "PT", wantPoints: 50},
+		{name: "partial testlib", exitStatus: 7, stderr: "points 42.5\n", wantStatus: "PT", wantPoints: 42.5},
+		{name: "unexpected eof", exitStatus: 8, wantStatus: "PE"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

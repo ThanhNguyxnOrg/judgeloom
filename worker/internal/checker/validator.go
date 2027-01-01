@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/third_party/testlib"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/third_party/testlib"
 )
 
 type TestlibValidator struct {
@@ -49,6 +49,14 @@ func NewTestlibValidator(
 		return nil, fmt.Errorf("validator binary was not produced")
 	}
 	return &TestlibValidator{judge: judge, fileID: fileID}, nil
+}
+
+func (v *TestlibValidator) Close(ctx context.Context) {
+	if v == nil || v.judge == nil || v.fileID == "" {
+		return
+	}
+	_ = v.judge.DeleteFile(ctx, v.fileID)
+	v.fileID = ""
 }
 
 func (v *TestlibValidator) Validate(

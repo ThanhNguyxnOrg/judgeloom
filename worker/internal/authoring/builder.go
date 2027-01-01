@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/checker"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/third_party/testlib"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/checker"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/third_party/testlib"
 )
 
 const (

@@ -6,8 +6,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
 )
 
 type Executor interface {
@@ -140,7 +140,13 @@ func (w *Worker) failJob(ctx context.Context, job *api.Job, err error) {
 	if errors.As(err, &compileErr) {
 		result = "CE"
 	}
-	if failErr := w.Client.Fail(ctx, job.JobID, api.FailRequest{
+	failCtx := ctx
+	var cancel context.CancelFunc
+	if failCtx.Err() != nil {
+		failCtx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+	}
+	if failErr := w.Client.Fail(failCtx, job.JobID, api.FailRequest{
 		PackageSHA256: job.Package.SHA256,
 		Status:        "error",
 		Result:        result,

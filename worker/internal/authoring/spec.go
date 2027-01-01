@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/language"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/language"
 )
 
 const (

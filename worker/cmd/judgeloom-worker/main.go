@@ -8,12 +8,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/config"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/executor"
-	store "github.com/ThanhNguyxnOrg/judgeloom-worker/internal/package"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/runner"
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/worker"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/config"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/executor"
+	store "github.com/ThanhNguyxnOrg/judgeloom/worker/internal/package"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/runner"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/worker"
 )
 
 func main() {

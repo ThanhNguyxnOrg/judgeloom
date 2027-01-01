@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ThanhNguyxnOrg/judgeloom-worker/internal/api"
+	"github.com/ThanhNguyxnOrg/judgeloom/worker/internal/api"
 )
 
 const (
@@ -58,6 +58,8 @@ func (s *Store) Ensure(ctx context.Context, problemID int64, digest string) (str
 
 	target := filepath.Join(s.Root, digest)
 	if _, err := os.Stat(filepath.Join(target, "manifest.json")); err == nil {
+		now := time.Now()
+		_ = os.Chtimes(target, now, now)
 		return target, nil
 	}
 
@@ -127,14 +129,16 @@ func (s *Store) extract(root string, payload []byte) error {
 		return fmt.Errorf("package contains too many files")
 	}
 
+	limit := s.uncompressedLimit()
 	var total uint64
 	for _, file := range reader.File {
 		total += file.UncompressedSize64
 	}
-	if limit := s.uncompressedLimit(); total > uint64(limit) {
+	if total > uint64(limit) {
 		return fmt.Errorf("package exceeds %d uncompressed bytes", limit)
 	}
 
+	remaining := limit
 	cleanRoot := filepath.Clean(root)
 	for _, file := range reader.File {
 		name := strings.ReplaceAll(file.Name, "\\", "/")
@@ -158,29 +162,36 @@ func (s *Store) extract(root string, payload []byte) error {
 		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 			return err
 		}
-		if err := writeZipFile(target, file); err != nil {
+		written, err := writeZipFile(target, file, remaining)
+		if err != nil {
 			return err
 		}
+		remaining -= written
 	}
 	return nil
 }
 
-func writeZipFile(target string, file *zip.File) error {
+func writeZipFile(target string, file *zip.File, maxBytes int64) (int64, error) {
 	source, err := file.Open()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer source.Close()
 
 	destination, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if _, err := io.Copy(destination, source); err != nil {
+	written, err := io.Copy(destination, io.LimitReader(source, maxBytes+1))
+	if err != nil {
 		_ = destination.Close()
-		return err
+		return 0, err
 	}
-	return destination.Close()
+	if written > maxBytes {
+		_ = destination.Close()
+		return 0, fmt.Errorf("package exceeds uncompressed byte limit")
+	}
+	return written, destination.Close()
 }
 
 func hasDrivePrefix(name string) bool {
