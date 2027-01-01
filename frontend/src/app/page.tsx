@@ -1,20 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import type { BlogPostItem, ContestItem, ProblemListItem } from "@/lib/types";
 import { formatDate } from "@/lib/cn";
+import { ScrollProgress } from "@/components/scroll-progress";
+import { JudgePipeline } from "@/components/judge-pipeline";
 
 const RUNTIMES = [
-  "PY3",
-  "C",
-  "CPP17",
-  "CPP20",
-  "JAVA",
-  "GO",
-  "JS",
-  "RUST",
+  { key: "PY3", compiler: "python3" },
+  { key: "C", compiler: "gcc -std=c11 -O2" },
+  { key: "CPP17", compiler: "g++ -std=c++17 -O2" },
+  { key: "CPP20", compiler: "g++ -std=c++20 -O2" },
+  { key: "JAVA", compiler: "openjdk 21" },
+  { key: "GO", compiler: "go build" },
+  { key: "JS", compiler: "node" },
+  { key: "RUST", compiler: "rustc -O" },
 ];
 
 function contestPhase(startIso: string, endIso: string): string {
@@ -27,6 +30,27 @@ function contestPhase(startIso: string, endIso: string): string {
 }
 
 export default function HomePage() {
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
+
+    let rafId = 0;
+    const update = () => {
+      setScrollY(Math.min(window.scrollY, 600));
+      rafId = 0;
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   const { data: problemsData } = useQuery({
     queryKey: ["home-problems"],
     queryFn: () =>
@@ -54,36 +78,59 @@ export default function HomePage() {
   const visiblePosts = (posts ?? []).slice(0, 3);
 
   return (
-    <div className="space-y-12">
-      {/* Direct editorial masthead — no card wrapper, no eyebrow, no decorative dot */}
-      <section className="flex flex-col justify-between gap-6 border-b border-[var(--border)] pb-8 lg:flex-row lg:items-end">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--fg)] sm:text-[2.75rem] sm:leading-[1.08] [overflow-wrap:break-word]">
-            Practice problems and run real contests.
-          </h1>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--fg-muted)]">
-            Every submission executes inside an isolated go-judge sandbox with SHA-256 packages
-            and authoritative server scoring.
-          </p>
-        </div>
+    <div className="space-y-14">
+      <ScrollProgress />
 
-        <div className="flex shrink-0 flex-wrap gap-3">
-          <Link
-            href="/problems"
-            className="inline-flex h-10 items-center rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-fg)] hover:opacity-92 jl-press"
-          >
-            Open problemset
-          </Link>
-          <Link
-            href="/contests"
-            className="inline-flex h-10 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--fg)] jl-card-hover jl-press"
-          >
-            View contests
-          </Link>
+      {/* Act 1: Dimensional layered hero with independent parallax planes */}
+      <section className="relative overflow-x-clip pb-6 pt-2 sm:pt-4">
+        {/* Background plane: oversized double-O brand loops moving slower */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 420 220"
+          fill="none"
+          className="pointer-events-none absolute -right-12 -top-6 hidden h-64 w-auto text-[var(--accent)] opacity-[0.09] dark:opacity-[0.14] lg:block"
+          style={{ transform: `translate3d(0, ${scrollY * 0.16}px, 0)` }}
+        >
+          <circle cx="145" cy="110" r="82" stroke="currentColor" strokeWidth="26" />
+          <circle cx="275" cy="110" r="82" stroke="currentColor" strokeWidth="26" />
+        </svg>
+
+        {/* Foreground plane: direct editorial masthead */}
+        <div
+          className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
+          style={{ transform: `translate3d(0, ${scrollY * -0.05}px, 0)` }}
+        >
+          <div className="max-w-2xl">
+            <h1 className="text-3xl font-bold tracking-tight text-[var(--fg)] sm:text-5xl sm:leading-[1.06] [overflow-wrap:break-word]">
+              Practice problems and run real contests.
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--fg-muted)]">
+              Every submission executes inside an isolated go-judge sandbox with SHA-256 packages
+              and authoritative server scoring.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Link
+              href="/problems"
+              className="inline-flex h-10 items-center rounded-md bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-fg)] hover:opacity-92 jl-press"
+            >
+              Open problemset
+            </Link>
+            <Link
+              href="/contests"
+              className="inline-flex h-10 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--fg)] jl-card-hover jl-press"
+            >
+              View contests
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Primary workbench: Problem index + Contest schedule */}
+      {/* Act 2: Signature move — scroll-scrubbed judge pipeline */}
+      <JudgePipeline />
+
+      {/* Act 3 & 4: Hairline-ruled live workbench (Problems + Contests + Editorials) */}
       <section className="grid gap-10 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">
           <div className="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
@@ -223,12 +270,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Quiet runtime strip */}
-      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--fg-muted)]">
-        <span className="font-medium text-[var(--fg)]">Worker language profiles</span>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 jl-mono">
-          {RUNTIMES.map((key) => (
-            <span key={key}>{key}</span>
+      {/* Act 5: Grounded resolution close — all 8 worker runtimes */}
+      <section className="space-y-4 border-t border-[var(--border)] pt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold text-[var(--fg)]">Supported runtimes</h2>
+          <Link
+            href="/problems"
+            className="text-sm font-medium text-[var(--accent)] hover:underline"
+          >
+            Start solving
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {RUNTIMES.map((rt) => (
+            <div
+              key={rt.key}
+              className="flex items-baseline justify-between border-b border-[var(--border)] py-2 text-xs"
+            >
+              <span className="jl-mono font-semibold text-[var(--fg)]">{rt.key}</span>
+              <span className="jl-mono text-[var(--fg-muted)]">{rt.compiler}</span>
+            </div>
           ))}
         </div>
       </section>
