@@ -86,3 +86,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - chore(deps)(deps): bump the python-production group (#102) ([4f09db0](https://github.com/ThanhNguyxnOrg/judgeloom-core/commit/4f09db0d48ea24dd578ffe07eae8fd0c57224e48))
 
+## [0.2.0] - 2027-01-01
+
+### Features
+
+- rename module to judgeloom and support 8 judge languages ([b2617d4](https://github.com/ThanhNguyxnOrg/judgeloom/commit/b2617d4839246ee513fa6f241d9bdaf13b3a726b))
+- add idempotent seed_demo management command ([15aea1c](https://github.com/ThanhNguyxnOrg/judgeloom/commit/15aea1c9e2b624ac00e5a0c35c6bc83342120874))
+- add Next.js web client with brand assets and editorial UI ([4e3af5e](https://github.com/ThanhNguyxnOrg/judgeloom/commit/4e3af5e4448e7d64b60bffffe85f7cfee3a29a49))
+- add scroll-craft layered hero, progress bar, and interactive judge pipeline ([ce07ac4](https://github.com/ThanhNguyxnOrg/judgeloom/commit/ce07ac4995779a315cb1e53baa17fef9f496055c))
+
+### Bug Fixes and Performance
+
+- harden auth, schemas, ranking cache, and public problem access ([749bc75](https://github.com/ThanhNguyxnOrg/judgeloom/commit/749bc7527e97212abbc9df733037a7df972cfc41))
+- use textless two-tone woven mark for navbar logo and transparent favicons ([841d816](https://github.com/ThanhNguyxnOrg/judgeloom/commit/841d816c92de16b29a632829d8ea8068d2598798))
+- override postcss to ^8.5.23 to resolve Dependabot alerts ([2e34c4c](https://github.com/ThanhNguyxnOrg/judgeloom/commit/2e34c4ca2635b8d9c2593f64f8e36d595cec0371))
+
+### Other changes
+
+- chore(docs): remove research archive and update judgeloom references ([5dff871](https://github.com/ThanhNguyxnOrg/judgeloom/commit/5dff8712c55ccf240c475d209043eda3e8d96f5a))
+- chore(deploy): rename package metadata and configure full-stack Compose ([d7ed9cc](https://github.com/ThanhNguyxnOrg/judgeloom/commit/d7ed9cc6dd81e4965874d167879a6ecf0036ed4a))
+- docs(readme): add live demo screenshots and full-stack documentation ([d2f7cf4](https://github.com/ThanhNguyxnOrg/judgeloom/commit/d2f7cf40197a380737ad9ae43c059bde80ab6070))
+
