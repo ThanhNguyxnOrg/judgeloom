@@ -106,4 +106,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - chore(docs): remove research archive and update judgeloom references ([5dff871](https://github.com/ThanhNguyxnOrg/judgeloom/commit/5dff8712c55ccf240c475d209043eda3e8d96f5a))
 - chore(deploy): rename package metadata and configure full-stack Compose ([d7ed9cc](https://github.com/ThanhNguyxnOrg/judgeloom/commit/d7ed9cc6dd81e4965874d167879a6ecf0036ed4a))
 - docs(readme): add live demo screenshots and full-stack documentation ([d2f7cf4](https://github.com/ThanhNguyxnOrg/judgeloom/commit/d2f7cf40197a380737ad9ae43c059bde80ab6070))
+
 [0.2.0]: https://github.com/ThanhNguyxnOrg/judgeloom/releases/tag/v0.2.0
